@@ -99,7 +99,7 @@ An admin can also remove a listing at any point before it is sold. Removing a re
 
 ## Data model
 
-Fifteen tables. Each has an `id` and `created_at`, and `updated_at` where rows can change.
+Fifteen tables. Each has a `created_at`, and `updated_at` where rows can change. All have an `id` except `saved_listings` and `blocks`, which are found by the two things they link. Details are in [database.md](database.md).
 
 ```mermaid
 erDiagram
