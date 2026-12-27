@@ -1,0 +1,27 @@
+name: Database
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+      - name: Start PostgreSQL and apply the migrations
+        run: supabase db start
+      - name: Look for mistakes in the functions
+        run: supabase db lint --schema public,private --level warning --fail-on warning
+      - name: Test the rules and permissions
+        run: supabase test db
+      - name: Test two actions at the same moment
+        run: bash supabase/tests/concurrency.sh
