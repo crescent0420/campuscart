@@ -89,10 +89,12 @@ You need Docker and the [Supabase CLI](https://supabase.com/docs/guides/local-de
 supabase db start                    # start PostgreSQL and apply the migrations
 supabase test db                     # rules and permissions
 bash supabase/tests/concurrency.sh   # two actions at the same moment
-supabase db reset                    # start again from empty
+supabase start                       # start the web API too
+node --test supabase/tests/api.test.mjs   # every request in api.md
+supabase db reset                    # start again from empty; do this before testing the rules again
 ```
 
-On Windows, run the third command in Git Bash. GitHub runs the same checks on every pull request.
+The API test needs Node 20 or later. On Windows, run the third command in Git Bash. GitHub runs the same checks on every pull request.
 
 ## Left for step 4
 
