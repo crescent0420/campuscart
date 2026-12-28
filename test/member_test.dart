@@ -129,6 +129,16 @@ void main() {
       expect(market.calls.last, 'unsave gone');
     });
 
+    testWidgets('P2: the bookmark on the browse page saves and removes', (tester) async {
+      await openApp(tester, market, FakeSession.admin());
+      await tap(tester, find.byTooltip('Save Desk lamp'));
+      await tap(tester, find.byTooltip('Remove Desk lamp from saved'));
+      await tap(tester, find.byTooltip('Remove City bicycle from saved'));
+      expect(market.calls, ['save lamp', 'unsave lamp', 'unsave bike']);
+      await open(tester, '/');
+      expect(find.byTooltip('Save Desk lamp'), findsNothing, reason: 'it is her own item');
+    });
+
     testWidgets('P6: confirming receipt asks first', (tester) async {
       market.sales = [sale(iSell: false, isHandedOver: true)];
       await open(tester, '/me/sales');
@@ -144,10 +154,28 @@ void main() {
       await open(tester, '/sell');
       await tap(tester, find.text('Put on sale'));
       expect(find.text('Choose a category.'), findsOneWidget);
-      expect(find.text('Choose the condition.'), findsOneWidget);
+      expect(find.text('Choose New or Used.'), findsOneWidget);
       expect(find.text('Write an amount in francs.'), findsOneWidget);
       expect(find.text('Add at least one photo.'), findsOneWidget);
       expect(market.calls, isEmpty);
+    });
+
+    testWidgets('S1, B3: a used item also needs its condition, and a new one does not', (tester) async {
+      await open(tester, '/sell');
+      expect(find.text('Condition'), findsNothing);
+      await tap(tester, find.text('Used'));
+      await tap(tester, find.text('Put on sale'));
+      expect(find.text('Choose the condition.'), findsOneWidget);
+      await tap(tester, find.text('New'));
+      expect(find.text('Condition'), findsNothing);
+      expect(find.text('Choose New or Used.'), findsNothing);
+    });
+
+    testWidgets('S2, B3: a wrong choice of used is corrected to new', (tester) async {
+      await open(tester, '/listing/lamp/edit');
+      await tap(tester, find.text('New'));
+      await tap(tester, find.text('Save changes'));
+      expect(market.calls, ['edit lamp {condition: new}']);
     });
 
     testWidgets('S2: hiding asks first', (tester) async {
@@ -177,6 +205,7 @@ void main() {
       await open(tester, '/listing/lamp/edit');
       final title = tester.widget<TextFormField>(find.widgetWithText(TextFormField, 'What are you selling?'));
       expect(title.enabled, isFalse);
+      expect(tester.widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>)).onSelectionChanged, isNull);
       await tap(tester, find.text('Books'));
       expect(find.byType(DropdownMenuItem<String>).hitTestable(), findsNothing);
     });

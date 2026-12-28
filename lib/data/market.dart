@@ -41,12 +41,14 @@ class Search {
 
   Search withWords(String words) => _copy(words: words, categoryId: categoryId);
   Search withCategory(String? categoryId) => _copy(words: words, categoryId: categoryId);
+  Search withConditions(Set<Condition> conditions) =>
+      _copy(words: words, categoryId: categoryId, conditions: conditions);
 
-  Search _copy({required String words, required String? categoryId}) => Search(
+  Search _copy({required String words, required String? categoryId, Set<Condition>? conditions}) => Search(
     words: words,
     categoryId: categoryId,
     campusId: campusId,
-    conditions: conditions,
+    conditions: conditions ?? this.conditions,
     minPrice: minPrice,
     maxPrice: maxPrice,
     sortBy: sortBy,
@@ -115,7 +117,7 @@ class Market {
   final SupabaseClient _client;
 
   static const _card =
-      'id,title,price_rwf,condition,status,expires_at,created_at,campus:campuses(name),photos:listing_photos(path,position)';
+      'id,title,price_rwf,condition,status,seller_id,expires_at,created_at,campus:campuses(name),photos:listing_photos(path,position)';
 
   Future<List<Json>> _call(String name, [Json fields = const {}]) async {
     final answer = await _client.rpc(name, params: fields);
@@ -225,6 +227,10 @@ class Market {
         (row['listing_id'] as String, row['listing'] == null ? null : Listing.fromJson(row['listing'] as Json)),
     ];
   }
+
+  Future<Set<String>> savedIds() async => {
+    for (final row in await _client.from('saved_listings').select('listing_id')) row['listing_id'] as String,
+  };
 
   Future<bool> isSaved(String listingId) async =>
       (await _client.from('saved_listings').select('listing_id').eq('listing_id', listingId)).isNotEmpty;

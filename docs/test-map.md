@@ -9,7 +9,7 @@ Which tests cover each story and rule from [requirements.md](requirements.md). W
 | U1 | `account.spec.js` | `guest_test.dart`, `member_test.dart` |  |
 | U2 | `account.spec.js` | `member_test.dart`, `photo_test.dart` |  |
 | P1 | `account.spec.js` | `guest_test.dart` |  |
-| P2 | `market.spec.js` | `member_test.dart` |  |
+| P2 | `market.spec.js` | `guest_test.dart`, `member_test.dart` |  |
 | P3 | `market.spec.js` | `member_test.dart` |  |
 | P4 | `market.spec.js` | `member_test.dart` |  |
 | P5 | `market.spec.js` | `member_test.dart` |  |
@@ -27,7 +27,7 @@ Which tests cover each story and rule from [requirements.md](requirements.md). W
 | A4 | `safety.spec.js` | `admin_test.dart` | `070_backend.test.sql` |
 | B1 | `account.spec.js` | `guest_test.dart` | `010_joining.test.sql`, `070_backend.test.sql` |
 | B2 |  |  | `010_joining.test.sql` |
-| B3 |  | `member_test.dart`, `photo_test.dart` | `020_listings.test.sql` |
+| B3 | `account.spec.js` | `guest_test.dart`, `member_test.dart`, `photo_test.dart` | `020_listings.test.sql` |
 | B4 | `market.spec.js` | `member_test.dart` | `020_listings.test.sql`, `030_offers_and_sales.test.sql` |
 | B5 |  | `member_test.dart` | `020_listings.test.sql` |
 | B6 |  |  | `020_listings.test.sql` |

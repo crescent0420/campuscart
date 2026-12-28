@@ -54,7 +54,7 @@ Who: visitor
 The status and date filters are needed, because sellers and admins can also see items that are no longer on sale. Leave out the filters that are not used. Sort with `created_at.desc`, `price_rwf.asc` or `price_rwf.desc`; the `id` at the end keeps pages stable.
 
 ```http
-GET /rest/v1/listings?select=id,title,price_rwf,condition,created_at,campus:campuses(name),photos:listing_photos(path,position)&status=eq.on_sale&expires_at=gt.now&photos.position=eq.1&order=created_at.desc,id&limit=20&offset=0
+GET /rest/v1/listings?select=id,title,price_rwf,condition,seller_id,created_at,campus:campuses(name),photos:listing_photos(path,position)&status=eq.on_sale&expires_at=gt.now&photos.position=eq.1&order=created_at.desc,id&limit=20&offset=0
 GET /rest/v1/listings?select=id,title,price_rwf&status=eq.on_sale&expires_at=gt.now&category_id=eq.{category_id}&campus_id=eq.{campus_id}&condition=in.(like_new,good)&price_rwf=gte.1000&price_rwf=lte.20000&order=price_rwf.asc,id&limit=20
 ```
 
@@ -204,7 +204,7 @@ Member actions, except `mark_conversation_read` and `my_account`, can also answe
 | `admin_members` | Admin | `search?`, `suspended_only?` | Up to 50 rows: `id`, `full_name`, `role`, `suspended_at`, `sales_count`, `open_reports`, `created_at`. Never the email | | A2 |
 | `dashboard_figures` | Admin | | `members`, `listings_on_sale`, `sales_completed`, `reports_open` | | A4 |
 
-`condition` is `new`, `like_new`, `good`, `fair` or `worn`. A report's `reason` is `fake_photo`, `wrong_item`, `not_received`, `scam`, `rude`, `forbidden_item` or `other`.
+`condition` is `new`, `like_new`, `good`, `fair` or `worn`. The app marks `new` as New and the other four as Used. A report's `reason` is `fake_photo`, `wrong_item`, `not_received`, `scam`, `rude`, `forbidden_item` or `other`.
 
 ## Errors
 

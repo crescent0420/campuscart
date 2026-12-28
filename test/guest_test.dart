@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:campuscart/data/market.dart';
 import 'package:campuscart/data/models.dart';
+import 'package:campuscart/widgets/market_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
@@ -35,8 +36,8 @@ void main() {
     await tester.tap(find.text('Filter and sort'));
     await settle(tester);
     await tester.tap(find.text('Lowest price'));
-    await tester.tap(find.text('Huye'));
-    await tester.tap(find.text('Good'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Huye'));
+    await tester.tap(find.text('Used, good'));
     await tester.enterText(find.widgetWithText(TextField, 'From'), '1000');
     await tester.tap(find.text('Show items'));
     await settle(tester);
@@ -46,6 +47,42 @@ void main() {
     expect(search.campusId, 'huye');
     expect(search.conditions, {Condition.good});
     expect((search.minPrice, search.maxPrice), (1000, null));
+  });
+
+  testWidgets('B3: every item says whether it is new or used', (tester) async {
+    await open(tester);
+    Finder on(String title, String kind) =>
+        find.descendant(of: find.widgetWithText(ListingTile, title), matching: find.widgetWithText(KindLabel, kind));
+    expect(on('Desk lamp', 'Used'), findsOneWidget);
+    expect(on('City bicycle', 'New'), findsOneWidget);
+    await tap(tester, find.text('Desk lamp'));
+    expect(find.widgetWithText(KindLabel, 'Used'), findsOneWidget);
+    expect(find.text('Used, like new'), findsOneWidget);
+  });
+
+  testWidgets('P1: one tap shows only new or only used items', (tester) async {
+    await open(tester);
+    await tap(tester, find.widgetWithText(ChoiceChip, 'New'));
+    expect(market.lastSearch!.conditions, {Condition.isNew});
+    await tap(tester, find.widgetWithText(ChoiceChip, 'Used'));
+    expect(market.lastSearch!.conditions, {Condition.likeNew, Condition.good, Condition.fair, Condition.worn});
+    await tap(tester, find.widgetWithText(ChoiceChip, 'New and used'));
+    expect(market.lastSearch!.conditions, isEmpty);
+  });
+
+  testWidgets('P2: the bookmark on an item asks a guest to sign in, and then comes back', (tester) async {
+    await open(tester);
+    await tap(tester, find.byTooltip('Save Desk lamp'));
+    expect(find.text('Forgot password'), findsOneWidget);
+    expect(market.calls, isEmpty);
+  });
+
+  testWidgets('V1: wide screens have the menu at the top', (tester) async {
+    await openApp(tester, market, FakeSession.member(), size: const Size(1280, 800));
+    await tap(tester, find.text('Saved'));
+    expect(find.byTooltip('Remove from saved'), findsNWidgets(2));
+    await tap(tester, find.text('Browse'));
+    expect(find.text('Find what you need on campus'), findsOneWidget);
   });
 
   testWidgets('an empty search says what to do', (tester) async {

@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/messages.dart';
+import '../core/theme.dart';
 
 /// A page with a title and one column that stays readable on wide screens.
 class AppPage extends StatelessWidget {
@@ -35,6 +38,8 @@ class AppPage extends StatelessWidget {
               icon: const Icon(Icons.storefront_outlined),
               onPressed: () => context.go('/'),
             ),
+      // The title of a main tab stands above the column, also on wide screens.
+      titleSpacing: hasWayBack ? null : math.max(16, (MediaQuery.sizeOf(context).width - width) / 2 + 16),
       title: Text(title),
       actions: [...actions, const SizedBox(width: 8)],
       bottom: bottom,
@@ -207,16 +212,18 @@ class Heading extends StatelessWidget {
   );
 }
 
-/// A white block that groups related things on a page.
+/// A white block that groups related things on a page. A quiet one is grey,
+/// for a block on something white.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
+  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.isQuiet = false});
   final Widget child;
   final EdgeInsets padding;
+  final bool isQuiet;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLowest,
-    borderRadius: BorderRadius.circular(12),
+    color: isQuiet ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.surfaceContainerLowest,
+    borderRadius: BorderRadius.circular(16),
     clipBehavior: Clip.antiAlias,
     child: Padding(padding: padding, child: child),
   );
@@ -239,7 +246,7 @@ class Notice extends StatelessWidget {
       container: true,
       liveRegion: isBad,
       child: Container(
-        decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(14)),
         padding: const EdgeInsets.all(12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,7 +287,7 @@ class ActionButton extends StatefulWidget {
   State<ActionButton> createState() => _ActionButtonState();
 }
 
-enum ActionStyle { filled, outlined, text }
+enum ActionStyle { filled, offer, outlined, text }
 
 class _ActionButtonState extends State<ActionButton> {
   bool _busy = false;
@@ -307,6 +314,12 @@ class _ActionButtonState extends State<ActionButton> {
     final label = Text(widget.label);
     return switch (widget.style) {
       ActionStyle.filled => FilledButton.icon(onPressed: press, icon: icon, label: label),
+      ActionStyle.offer => FilledButton.icon(
+        style: FilledButton.styleFrom(backgroundColor: Shades.amber, foregroundColor: Shades.ink),
+        onPressed: press,
+        icon: icon,
+        label: label,
+      ),
       ActionStyle.outlined => OutlinedButton.icon(onPressed: press, icon: icon, label: label),
       ActionStyle.text => TextButton.icon(onPressed: press, icon: icon, label: label),
     };

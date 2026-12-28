@@ -7,6 +7,7 @@ test('S1, S2, P3, B4: post an item, and buyers see each price change', async ({ 
   await seller.addPhotos(photo, photo);
   await seller.type('What are you selling', title);
   await seller.choose('Category', 'Furniture');
+  await seller.tap('Used', { exact: true });
   await seller.choose('Condition', 'Good');
   await seller.type('Price', '8000');
   await seller.type('Description', 'Bends in every direction.');
@@ -27,6 +28,7 @@ test('S1, S2, P3, B4: post an item, and buyers see each price change', async ({ 
   await guest.open(address);
   await guest.sees('Was RWF 8,000 until');
   await guest.sees('A small scratch');
+  await guest.sees('Condition Used, good');
   await guest.sees('Photo 1 of 2');
 
   await seller.tap('Hide');

@@ -179,7 +179,9 @@ class _ChatState extends State<_Chat> {
             color: colors.surfaceContainerLowest,
             child: ListTile(
               title: Text(listing?.title ?? 'Item no longer available', maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: listing == null ? null : PriceTag(listing.price),
+              trailing: listing == null
+                  ? null
+                  : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: PriceText(listing.price)),
               onTap: listing == null ? null : () => context.push('/listing/${listing.id}'),
             ),
           ),

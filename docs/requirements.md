@@ -6,13 +6,13 @@ CampusCart began as a team course project with Saidu Kubwimana. This version is 
 
 ## The product
 
-Students at the University of Rwanda sell used items to each other at open prices that follow demand and supply, with people they can check. The first five problems below come from the team’s interviews.
+Students at the University of Rwanda sell new and used items to each other at open prices that follow demand and supply, with people they can check. The first five problems below come from the team’s interviews.
 
 | Problem students described | How the new app answers it |
 | --- | --- |
 | “You said 10k. Now you tell me 15k” | Prices can move with demand, but never in secret: every change is shown, and once an offer is accepted that price is fixed |
 | Photos from Google or AI | At least one photo is required, and anyone signed in can report a listing. The app does not claim to detect fake photos |
-| The item is not what was advertised | A clear condition label, a box for known faults, and ratings that need a completed sale |
+| The item is not what was advertised | Every item is marked New or Used, with the condition of used items, a box for known faults, and ratings that need a completed sale |
 | Posts get lost in WhatsApp | Search, categories, campus and price filters |
 | No trust in sellers | Only checked UR emails can sell; real ratings and sale counts |
 | Two buyers promised the same item | An accepted offer reserves the item |
@@ -39,13 +39,13 @@ The [Supabase free plan](https://supabase.com/pricing.md) gives a 500 MB databas
 | V2 | Visitor | sign up with my UR email and confirm a code | others know I am from the university |
 | U1 | Member | sign in, stay signed in, reset my password and sign out | my account is safe and easy to use |
 | U2 | Member | edit my name, photo and campus | people recognise me |
-| P1 | Buyer | filter by category, condition, price and campus, and sort | I find an item quickly |
+| P1 | Buyer | filter by category, new or used, condition, price and campus, and sort | I find an item quickly |
 | P2 | Buyer | save listings and see them on any device | I can decide later |
 | P3 | Buyer | see the price history and the seller’s real rating | I can judge the deal |
 | P4 | Buyer | offer less than, exactly or more than the listed price, and withdraw my offer | I can negotiate fairly |
 | P5 | Buyer | chat with the seller about one listing | we agree where to meet |
 | P6 | Buyer | confirm I received the item, then rate the seller | good sellers stand out |
-| S1 | Seller | post an item with 1 to 5 photos, condition, faults and meeting place | buyers know what they get |
+| S1 | Seller | post an item with 1 to 5 photos, new or used, condition, faults and meeting place | buyers know what they get |
 | S2 | Seller | edit, change the price of, hide or renew my listing | it stays correct |
 | S3 | Seller | accept or decline offers | I choose the buyer |
 | S4 | Seller | cancel a reservation, with a reason | the item goes back on sale if the buyer disappears |
@@ -178,7 +178,7 @@ The numbers are starting values and can change.
 | --- | --- |
 | B1 | Only addresses ending in `ur.ac.rw` can sign up, and they must enter the emailed code. Demo accounts are on a short allowed list |
 | B2 | Sign-up only creates members. The first admin is set by hand |
-| B3 | A listing needs a title, a category, a condition, a price from RWF 100 to 5,000,000, a campus and 1 to 5 photos |
+| B3 | A listing needs a title, a category, New or Used, the condition if it is used, a price from RWF 100 to 5,000,000, a campus and 1 to 5 photos |
 | B4 | A seller can raise or lower the price while the item is on sale. Each change is saved and shown, and open offers keep their own amount. An accepted offer fixes the price |
 | B5 | Title, category and condition are locked once a listing has an offer |
 | B6 | A member can have 20 listings on sale at most |
@@ -210,6 +210,7 @@ The numbers are starting values and can change.
 | Backend | Supabase instead of Firebase |
 | Who can join | Only University of Rwanda emails; anyone can browse |
 | Prices | They follow demand and supply: the listed price can go up or down, and offers can be below or above it. Changes are shown, and an accepted offer fixes the price |
+| New or used | Every item is marked New or Used (added on 28 December 2026). Used items also say like new, good, fair or worn |
 | Numbers | 5 photos, 60 days, 48 hours and 20 listings to start with |
 | Language | English first; French and Kinyarwanda after it works |
 | README | One line credits the team project and Saidu Kubwimana |

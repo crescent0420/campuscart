@@ -1,11 +1,11 @@
 import { codeFor, expect, newEmail, newListing, newMember, newPassword, photo, test, unique } from './support.js';
 
-test('V1, P1: a guest searches, filters and opens an item', async ({ person }) => {
+test('V1, P1, B3: a guest searches, filters and opens an item', async ({ person }) => {
   const seller = await newMember('Seller');
   const word = unique('Chair');
   await Promise.all([
     newListing(seller, `${word} one`, { price: 4000, campus: 'Huye' }),
-    newListing(seller, `${word} two`, { price: 9000, campus: 'Remera' }),
+    newListing(seller, `${word} two`, { price: 9000, campus: 'Remera', condition: 'new' }),
   ]);
   const guest = await person();
   await guest.open();
@@ -14,11 +14,19 @@ test('V1, P1: a guest searches, filters and opens an item', async ({ person }) =
   await guest.sees('RWF 4,000');
   await guest.sees('RWF 9,000');
 
+  await guest.tap('Used', { role: 'checkbox', exact: true });
+  await guest.doesNotSee('RWF 9,000');
+  await guest.tap('New', { role: 'checkbox', exact: true });
+  await guest.sees('RWF 9,000');
+  await guest.doesNotSee('RWF 4,000');
+  await guest.tap('New and used', { role: 'checkbox' });
+  await guest.sees('RWF 4,000');
+
   await guest.tap('Filter and sort');
   await guest.tap('Remera', { role: 'checkbox' });
   await guest.tap('Show items');
   await guest.doesNotSee('RWF 4,000');
-  await guest.tap(new RegExp(`${word} two`));
+  await guest.tap(new RegExp(`^New ${word} two`));
   await guest.at(/\/listing\//);
   await guest.sees('Used for one year, works well.');
 });

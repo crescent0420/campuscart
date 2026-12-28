@@ -101,7 +101,10 @@ class _ListingFormState extends State<_ListingForm> {
   late final _place = TextEditingController(text: _old?.meetingPlace);
   late String? _categoryId = _known(widget.categories, _old?.categoryId);
   late String? _campusId = _known(widget.campuses, _old?.campusId ?? widget.homeCampus);
-  late Condition? _condition = _old?.condition;
+  late bool? _isUsed = _old?.condition.isUsed;
+
+  /// How the item looks. Only a used item has to say it.
+  late Condition? _wear = (_old?.condition.isUsed ?? false) ? _old!.condition : null;
   late final List<_FormPhoto> _photos = [for (final path in _old?.photoPaths ?? <String>[]) _FormPhoto.old(path)];
   String? _problem;
 
@@ -158,7 +161,7 @@ class _ListingFormState extends State<_ListingForm> {
       description: _description.text,
       faults: _faults.text,
       categoryId: _categoryId!,
-      condition: _condition!,
+      condition: _isUsed! ? _wear! : Condition.isNew,
       price: int.parse(_price.text),
       campusId: _campusId!,
       meetingPlace: _place.text,
@@ -239,14 +242,18 @@ class _ListingFormState extends State<_ListingForm> {
               validator: (id) => id == null ? 'Choose a category.' : null,
             ),
             const SizedBox(height: 20),
-            DropdownButtonFormField<Condition>(
-              initialValue: _condition,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Condition'),
-              items: [for (final c in Condition.values) DropdownMenuItem(value: c, child: Text(c.label))],
-              onChanged: isLocked ? null : (condition) => _condition = condition,
-              validator: (condition) => condition == null ? 'Choose the condition.' : null,
-            ),
+            _newOrUsed(isLocked),
+            if (_isUsed ?? false) ...[
+              const SizedBox(height: 20),
+              DropdownButtonFormField<Condition>(
+                initialValue: _wear,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Condition'),
+                items: [for (final c in Condition.used) DropdownMenuItem(value: c, child: Text(c.label))],
+                onChanged: isLocked ? null : (condition) => _wear = condition,
+                validator: (condition) => condition == null ? 'Choose the condition.' : null,
+              ),
+            ],
             const SizedBox(height: 20),
             TextFormField(
               controller: _price,
@@ -311,6 +318,44 @@ class _ListingFormState extends State<_ListingForm> {
       ),
     );
   }
+
+  Widget _newOrUsed(bool isLocked) => FormField<bool>(
+    initialValue: _isUsed,
+    validator: (isUsed) => isUsed == null ? 'Choose New or Used.' : null,
+    builder: (field) {
+      final theme = Theme.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Is it new or used?', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          SegmentedButton<bool>(
+            emptySelectionAllowed: true,
+            segments: const [
+              ButtonSegment(value: false, label: Text('New')),
+              ButtonSegment(value: true, label: Text('Used')),
+            ],
+            selected: {?_isUsed},
+            onSelectionChanged: isLocked
+                ? null
+                : (choice) {
+                    // Tapping the chosen one again keeps it.
+                    if (choice.isEmpty) return;
+                    setState(() => _isUsed = choice.single);
+                    field.didChange(_isUsed);
+                  },
+          ),
+          const SizedBox(height: 6),
+          Text(
+            field.errorText ?? 'New means never used. If you used it even once, choose Used.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: field.hasError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+    },
+  );
 
   Widget _photoRow() {
     final theme = Theme.of(context);
