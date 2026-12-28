@@ -193,6 +193,7 @@ Member actions, except `mark_conversation_read` and `my_account`, can also answe
 | `confirm_received` | Buyer | `sale_id` | | `SALE_NOT_FOUND`, `SALE_CLOSED`, `BUYER_ONLY` | P6 |
 | `rate_sale` | Both | `sale_id`, `stars`, `comment?` | New id | `SALE_NOT_FOUND`, `SALE_NOT_COMPLETED`, `RATING_TOO_LATE`, `ALREADY_RATED` | P6, S6 |
 | `open_conversation` | Buyer | `listing_id` | New or existing id | `LISTING_NOT_ON_SALE`, `OWN_LISTING`, `MEMBER_BLOCKED` | P5 |
+| `open_sale_conversation` | Both | `sale_id` | New or existing id | `SALE_NOT_FOUND` | P5 |
 | `send_message` | Both | `conversation_id`, `body` | New id | `CONVERSATION_NOT_FOUND`, `MEMBER_BLOCKED`, `MESSAGE_LENGTH` | P5 |
 | `mark_conversation_read` | Both | `conversation_id` | | `CONVERSATION_NOT_FOUND` | P5 |
 | `send_report` | Member | `about` (`listing`, `member`, `conversation` or `sale`), `target_id`, `reason`, `details?` | New id | `REPORT_TARGET`, `ALREADY_REPORTED` | M1 |

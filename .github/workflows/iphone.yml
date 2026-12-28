@@ -1,0 +1,23 @@
+# Checks that the iPhone version builds. Mac minutes cost ten times more than
+# Linux minutes, so this runs only when something about iPhones or packages changes.
+name: iPhone
+
+on:
+  pull_request:
+    paths: [ios/**, pubspec.yaml, pubspec.lock, .github/workflows/iphone.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter build ios --no-codesign --dart-define-from-file=config/local.example.json

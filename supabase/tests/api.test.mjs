@@ -221,6 +221,7 @@ test('selling and buying, from the listing to the ratings', async () => {
   await ok(call('cancel_sale', buyer, { sale_id: cancelled, reason: 'Found another one' }));
 
   const sale_id = await ok(call('accept_offer', seller, { offer_id: await offer() }));
+  assert.equal(await ok(call('open_sale_conversation', buyer, { sale_id })), await ok(call('open_sale_conversation', seller, { sale_id })));
   await ok(call('mark_handed_over', seller, { sale_id }));
   await ok(call('confirm_received', buyer, { sale_id }));
   await ok(call('rate_sale', buyer, { sale_id, stars: 5, comment: 'As described' }));
