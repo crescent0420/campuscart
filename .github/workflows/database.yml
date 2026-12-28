@@ -25,3 +25,16 @@ jobs:
         run: supabase test db
       - name: Test two actions at the same moment
         run: bash supabase/tests/concurrency.sh
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+      - name: Start Supabase, without the parts the test does not use
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta > /dev/null
+      - name: Run every request in docs/api.md
+        run: node --test supabase/tests/api.test.mjs
