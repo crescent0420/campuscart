@@ -17,9 +17,7 @@ Future<void> main() async {
   // Every page shows its own address, so people can share a link to an item.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(const [
-      'Schibsted Grotesk',
-    ], await rootBundle.loadString('assets/fonts/SchibstedGrotesk-OFL.txt'));
+    yield LicenseEntryWithLineBreaks(const ['Figtree'], await rootBundle.loadString('assets/fonts/Figtree-OFL.txt'));
   });
 
   if (!Config.isComplete) {

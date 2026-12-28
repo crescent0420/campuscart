@@ -6,60 +6,56 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/market.dart';
 import '../data/models.dart';
+import 'common.dart';
 import 'scope.dart';
 
-/// The price, written on a tag with a hole for the string.
-class PriceTag extends StatelessWidget {
-  const PriceTag(this.price, {super.key, this.isLarge = false});
+class PriceText extends StatelessWidget {
+  const PriceText(this.price, {super.key, this.isLarge = false});
   final int price;
   final bool isLarge;
 
   @override
-  Widget build(BuildContext context) {
-    final size = isLarge ? 24.0 : 15.0;
-    return CustomPaint(
-      painter: const _TagPainter(),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(size * 1.5, size * 0.3, size * 0.65, size * 0.3),
-        child: Text(
-          money(price),
-          style: TextStyle(
-            color: Shades.ink,
-            fontSize: size,
-            height: 1.3,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
-          ),
-        ),
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(
+      money(price),
+      style: TextStyle(
+        color: Theme.of(context).colorScheme.primary,
+        fontSize: isLarge ? 28 : 18,
+        height: 1.3,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.2,
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _TagPainter extends CustomPainter {
-  const _TagPainter();
+/// Says "New" or "Used". Every item in the app carries it.
+class KindLabel extends StatelessWidget {
+  const KindLabel(this.condition, {super.key});
+  final Condition condition;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final height = size.height;
-    final point = height * 0.42;
-    final tag = Path()
-      ..fillType = PathFillType.evenOdd
-      ..moveTo(0, height / 2)
-      ..lineTo(point, 0)
-      ..lineTo(size.width - 3, 0)
-      ..arcToPoint(Offset(size.width, 3), radius: const Radius.circular(3))
-      ..lineTo(size.width, height - 3)
-      ..arcToPoint(Offset(size.width - 3, height), radius: const Radius.circular(3))
-      ..lineTo(point, height)
-      ..close()
-      // The hole for the string.
-      ..addOval(Rect.fromCircle(center: Offset(point + 1, height / 2), radius: height * 0.11));
-    canvas.drawPath(tag, Paint()..color = Shades.chalk);
-  }
-
-  @override
-  bool shouldRepaint(_TagPainter old) => false;
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: condition.isUsed ? Colors.white : Shades.leaf,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: condition.isUsed ? const Color(0xFFC9CBE0) : Shades.leaf),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      child: Text(
+        condition.kind,
+        style: TextStyle(
+          color: condition.isUsed ? Shades.ink : Colors.white,
+          fontSize: 13,
+          height: 1.35,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  );
 }
 
 /// A photo from storage, with a quiet box while it loads or when it is gone.
@@ -92,71 +88,108 @@ class Photo extends StatelessWidget {
   }
 }
 
-/// One item on the browse page: the photo with its price tag, then the words.
+/// One item on the browse page: a white card with the photo, "New" or "Used",
+/// the title and the price. With [onSave] it also has a bookmark.
 class ListingTile extends StatelessWidget {
-  const ListingTile(this.listing, {super.key});
+  const ListingTile(this.listing, {super.key, this.isSaved = false, this.onSave});
   final Listing listing;
+  final bool isSaved;
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final status = listing.shownStatus;
-    return MergeSemantics(
+    final colors = theme.colorScheme;
+    final condition = listing.condition;
+    final card = MergeSemantics(
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
         onTap: () => context.push('/listing/${listing.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Stack(
-                clipBehavior: Clip.none,
                 children: [
-                  Positioned.fill(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Photo(listing.photoPaths.firstOrNull),
-                    ),
-                  ),
-                  if (status != ListingStatus.onSale) Positioned(top: 8, left: 8, child: StatusLabel(status.label)),
-                  Positioned(left: 8, bottom: -8, child: PriceTag(listing.price)),
+                  Positioned.fill(child: Photo(listing.photoPaths.firstOrNull)),
+                  Positioned(top: 10, left: 10, child: KindLabel(condition)),
+                  if (listing.shownStatus != ListingStatus.onSale)
+                    Positioned(bottom: 10, left: 10, child: StatusLabel(listing.shownStatus.label)),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-            Text(listing.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
-            Text(
-              '${listing.condition.label}, ${listing.campusName}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            Padding(
+              padding: _ListingGrid.wordsPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(listing.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                  PriceText(listing.price),
+                  Text(
+                    condition.isUsed ? '${condition.label}, ${listing.campusName}' : listing.campusName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
+
+    return Material(
+      color: colors.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: onSave == null
+          ? card
+          : Stack(
+              children: [
+                Positioned.fill(child: card),
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: IconButton(
+                    tooltip: isSaved ? 'Remove ${listing.title} from saved' : 'Save ${listing.title}',
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size.square(36),
+                      minimumSize: const Size.square(36),
+                      padding: EdgeInsets.zero,
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                      backgroundColor: colors.surfaceContainerLowest,
+                      foregroundColor: colors.primary,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_outline, size: 20),
+                    onPressed: onSave,
+                  ),
+                ),
+              ],
+            ),
+    );
   }
 }
 
 /// The columns for [ListingTile]: two on a phone, more on wide screens.
-SliverGridDelegate listingGrid(BuildContext context) {
-  final textRoom = MediaQuery.textScalerOf(context).scale(52);
-  return _ListingGrid(textRoom);
-}
+SliverGridDelegate listingGrid(BuildContext context) =>
+    _ListingGrid(MediaQuery.textScalerOf(context).scale(70) + _ListingGrid.wordsPadding.vertical);
 
 class _ListingGrid extends SliverGridDelegate {
-  const _ListingGrid(this.textRoom);
-  final double textRoom;
+  const _ListingGrid(this.wordsRoom);
+  final double wordsRoom;
+
+  static const wordsPadding = EdgeInsets.fromLTRB(12, 10, 12, 12);
 
   @override
   SliverGridLayout getLayout(SliverConstraints constraints) {
-    const gap = 16.0;
+    const gap = 12.0;
     final columns = (constraints.crossAxisExtent / 240).ceil().clamp(2, 5);
     final width = (constraints.crossAxisExtent - gap * (columns - 1)) / columns;
-    final height = width + 14 + textRoom;
+    final height = width * 0.9 + wordsRoom;
     return SliverGridRegularTileLayout(
       crossAxisCount: columns,
-      mainAxisStride: height + 20,
+      mainAxisStride: height + gap,
       crossAxisStride: width + gap,
       childMainAxisExtent: height,
       childCrossAxisExtent: width,
@@ -165,7 +198,7 @@ class _ListingGrid extends SliverGridDelegate {
   }
 
   @override
-  bool shouldRelayout(_ListingGrid old) => old.textRoom != textRoom;
+  bool shouldRelayout(_ListingGrid old) => old.wordsRoom != wordsRoom;
 }
 
 /// A listing in one line, for lists of offers, sales and chats.
@@ -188,7 +221,7 @@ class ListingLine extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             child: SizedBox.square(dimension: 72, child: Photo(item?.photoPaths.firstOrNull)),
           ),
           const SizedBox(width: 14),
@@ -203,7 +236,15 @@ class ListingLine extends StatelessWidget {
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                if ((price ?? item?.price) case final amount?) PriceTag(amount),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if ((price ?? item?.price) case final amount?) PriceText(amount),
+                    if (item != null) KindLabel(item.condition),
+                  ],
+                ),
                 if (below != null) Padding(padding: const EdgeInsets.only(top: 6), child: below),
               ],
             ),
@@ -227,7 +268,7 @@ class StatusLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: isGood ? colors.primary : colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         text,
@@ -321,4 +362,11 @@ class Stars extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Runs the action, or opens the sign-in page first and comes back here.
+Future<void> withSignIn(BuildContext context, Future<void> Function() action) async {
+  if (Scope.read(context).session.isSignedIn) return attempt(context, action);
+  final here = GoRouterState.of(context).uri.toString();
+  context.push(Uri(path: '/sign-in', queryParameters: {'next': here}).toString());
 }

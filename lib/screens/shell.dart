@@ -1,10 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme.dart';
+import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import '../widgets/scope.dart';
 
-/// The four main pages with their menu: at the bottom on phones, on the left
+/// The four main pages with their menu: at the bottom on phones, at the top
 /// on wide screens. "Sell" opens on top of the page you are on.
 class Shell extends StatefulWidget {
   const Shell({super.key, required this.shell});
@@ -65,29 +67,35 @@ class _ShellState extends State<Shell> with RouteAware {
           )
         : Icon(data);
 
-    final isWide = MediaQuery.sizeOf(context).width >= 840;
-    if (isWide) {
+    if (MediaQuery.sizeOf(context).width >= wideScreen) {
       return Scaffold(
-        body: Row(
+        body: Column(
           children: [
-            NavigationRail(
-              selectedIndex: current,
-              onDestinationSelected: (place) => _open(context, place),
-              labelType: NavigationRailLabelType.all,
-              groupAlignment: -0.9,
-              destinations: [
-                for (final (index, (outline, filled, label)) in _tabs.indexed) ...[
-                  if (index == _sellAt)
-                    const NavigationRailDestination(icon: Icon(Icons.add_circle), label: Text('Sell')),
-                  NavigationRailDestination(
-                    icon: icon(outline, label),
-                    selectedIcon: icon(filled, label),
-                    label: Text(label),
+            ColoredBox(
+              color: Shades.header(context),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: pageSide(context), vertical: 8),
+                  child: BrandRow(
+                    menu: [
+                      for (final (index, (_, _, label)) in _tabs.indexed) ...[
+                        if (index == _sellAt) _MenuItem('Sell', false, () => _open(context, _sellAt)),
+                        _MenuItem(
+                          label,
+                          index == shell.currentIndex,
+                          () => _open(context, index >= _sellAt ? index + 1 : index),
+                          count: label == 'Chats' ? unread : 0,
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
-            Expanded(child: page),
+            Expanded(
+              child: MediaQuery.removePadding(context: context, removeTop: true, child: page),
+            ),
           ],
         ),
       );
@@ -106,4 +114,36 @@ class _ShellState extends State<Shell> with RouteAware {
       ),
     );
   }
+}
+
+/// One page in the menu of wide screens.
+class _MenuItem extends StatelessWidget {
+  const _MenuItem(this.label, this.isOn, this.onTap, {this.count = 0});
+  final String label;
+  final bool isOn;
+  final VoidCallback onTap;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      selected: isOn,
+      child: TextButton(
+        style: TextButton.styleFrom(foregroundColor: isOn ? Colors.white : Shades.onHeaderQuiet),
+        onPressed: onTap,
+        child: Badge(
+          isLabelVisible: count > 0,
+          offset: const Offset(14, -8),
+          label: Text('$count', semanticsLabel: '$count unread'),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(width: 3, color: isOn ? Shades.amber : Colors.transparent)),
+            ),
+            child: Text(label, style: TextStyle(fontSize: 16, fontWeight: isOn ? FontWeight.w700 : FontWeight.w500)),
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -12,12 +12,19 @@ String ahead(Duration time) => DateTime.now().add(time).toUtc().toIso8601String(
 const aline = {'id': 'aline', 'full_name': 'Aline Uwase'};
 const grace = {'id': 'grace', 'full_name': 'Grace Mutoni'};
 
-Json listingRow(String id, String title, int price, {String seller = 'aline', String status = 'on_sale'}) => {
+Json listingRow(
+  String id,
+  String title,
+  int price, {
+  String seller = 'aline',
+  String status = 'on_sale',
+  String condition = 'like_new',
+}) => {
   'id': id,
   'title': title,
   'price_rwf': price,
   'status': status,
-  'condition': 'like_new',
+  'condition': condition,
   'description': 'Used for one year.',
   'meeting_place': 'Library gate',
   'seller_id': seller,
@@ -47,7 +54,7 @@ class FakeMarket extends Fake implements Market {
 
   List<Listing> items = [
     Listing.fromJson(listingRow('lamp', 'Desk lamp', 8000)),
-    Listing.fromJson(listingRow('bike', 'City bicycle', 95000, seller: 'grace')),
+    Listing.fromJson(listingRow('bike', 'City bicycle', 95000, seller: 'grace', condition: 'new')),
   ];
   Search? lastSearch;
   List<Offer> offers = [];
@@ -109,6 +116,8 @@ class FakeMarket extends Fake implements Market {
   Future<List<Listing>> onSaleBy(String memberId) async => items.where((item) => item.sellerId == memberId).toList();
   @override
   Future<List<(String, Listing?)>> saved() async => [('bike', items.last), ('gone', null)];
+  @override
+  Future<Set<String>> savedIds() async => {'bike'};
   @override
   Future<bool> isSaved(String listingId) async => false;
   @override

@@ -97,7 +97,7 @@ class _FilterSheetState extends State<FilterSheet> {
             children: [
               for (final condition in Condition.values)
                 FilterChip(
-                  label: Text(condition.label),
+                  label: Text(condition.fullLabel),
                   selected: _conditions.contains(condition),
                   onSelected: (isOn) =>
                       setState(() => isOn ? _conditions.add(condition) : _conditions.remove(condition)),

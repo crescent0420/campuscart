@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +8,7 @@ import '../../core/messages.dart';
 import '../../core/theme.dart';
 import '../../data/market.dart';
 import '../../data/models.dart';
+import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/scope.dart';
@@ -29,6 +33,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
   bool _hasMore = false;
   Object? _error;
 
+  /// The items with a filled bookmark, and for whom and when they were loaded.
+  Set<String> _saved = const {};
+  String? _savedFor;
+
   /// Goes up with every new search, so a slow old answer is ignored.
   int _turn = 0;
 
@@ -42,6 +50,37 @@ class _BrowseScreenState extends State<BrowseScreen> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
+
+  /// Someone signed in or out, or came back from a page where they could save.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final me = Scope.of(context).session.id;
+    final now = '$me ${VisibleTab.of(context)}';
+    if (now == _savedFor) return;
+    _savedFor = now;
+    if (me == null) {
+      _saved = const {};
+    } else {
+      _loadSaved();
+    }
+  }
+
+  /// Bookmarks are extra: when they cannot load, the items still show.
+  Future<void> _loadSaved() async {
+    final asked = _savedFor;
+    try {
+      final saved = await _market.savedIds();
+      if (mounted && asked == _savedFor) setState(() => _saved = saved);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleSaved(Listing listing) => withSignIn(context, () async {
+    final wasSaved = _saved.contains(listing.id);
+    wasSaved ? await _market.unsave(listing.id) : await _market.save(Scope.read(context).session.id!, listing.id);
+    if (!mounted) return;
+    setState(() => _saved = wasSaved ? ({..._saved}..remove(listing.id)) : {..._saved, listing.id});
+  });
 
   @override
   void dispose() {
@@ -122,9 +161,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final session = Scope.of(context).session;
-    final side = ((MediaQuery.sizeOf(context).width - 1200) / 2).clamp(16.0, 400.0);
+    final side = pageSide(context);
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -132,72 +170,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(
-            child: ColoredBox(
-              color: Shades.board,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(side, 16, side, 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Semantics(
-                              header: true,
-                              child: Text(
-                                'CampusCart',
-                                style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white),
-                              ),
-                            ),
-                          ),
-                          if (!session.isSignedIn)
-                            TextButton(
-                              style: TextButton.styleFrom(foregroundColor: Colors.white),
-                              onPressed: () => context.push('/sign-in'),
-                              child: const Text('Sign in'),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Buy and sell used things with other UR students.',
-                        style: TextStyle(color: Color(0xFFD9E8E0)),
-                      ),
-                      const SizedBox(height: 14),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 640),
-                        child: TextField(
-                          controller: _words,
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: (words) => _change(_search.withWords(words)),
-                          decoration: InputDecoration(
-                            hintText: 'Search for a book, a lamp, a phone...',
-                            prefixIcon: const Icon(Icons.search),
-                            suffixIcon: ListenableBuilder(
-                              listenable: _words,
-                              builder: (_, _) => _words.text.isEmpty
-                                  ? const SizedBox.shrink()
-                                  : IconButton(
-                                      tooltip: 'Clear the search',
-                                      icon: const Icon(Icons.close),
-                                      onPressed: () {
-                                        _words.clear();
-                                        _change(_search.withWords(''));
-                                      },
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          SliverToBoxAdapter(child: _header(side)),
           if (session.account?.isSuspended ?? false)
             SliverPadding(
               padding: EdgeInsets.fromLTRB(side, 16, side, 0),
@@ -209,38 +182,31 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 ),
               ),
             ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 64,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: side, vertical: 8),
-                children: [
-                  _chip('All', _search.categoryId == null, () => _change(_search.withCategory(null))),
-                  for (final category in _categories)
-                    _chip(
-                      category.name,
-                      _search.categoryId == category.id,
-                      () => _change(_search.withCategory(category.id)),
-                    ),
-                ],
-              ),
-            ),
-          ),
           SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: side),
+            padding: EdgeInsets.fromLTRB(side, 12, side, 0),
             sliver: SliverToBoxAdapter(
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(_search.sortBy.label, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                  Row(
+                    children: [
+                      Expanded(child: Heading(_search.sortBy.label)),
+                      TextButton.icon(
+                        onPressed: _campuses.isEmpty ? null : _openFilters,
+                        icon: const Icon(Icons.tune, size: 20),
+                        label: Text(
+                          _search.filterCount == 0 ? 'Filter and sort' : 'Filter and sort (${_search.filterCount})',
+                        ),
+                      ),
+                    ],
                   ),
-                  TextButton.icon(
-                    onPressed: _campuses.isEmpty ? null : _openFilters,
-                    icon: const Icon(Icons.tune, size: 20),
-                    label: Text(
-                      _search.filterCount == 0 ? 'Filter and sort' : 'Filter and sort (${_search.filterCount})',
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      _kindChip('New and used', const {}),
+                      _kindChip('New', const {Condition.isNew}),
+                      _kindChip('Used', Condition.used),
+                    ],
                   ),
                 ],
               ),
@@ -254,11 +220,19 @@ class _BrowseScreenState extends State<BrowseScreen> {
             SliverToBoxAdapter(child: _nothing())
           else
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, 8, side, 24),
+              padding: EdgeInsets.fromLTRB(side, 16, side, 24),
               sliver: SliverGrid.builder(
                 gridDelegate: listingGrid(context),
                 itemCount: _found.length,
-                itemBuilder: (_, index) => ListingTile(_found[index]),
+                itemBuilder: (_, index) {
+                  final item = _found[index];
+                  final isMine = item.sellerId == session.id;
+                  return ListingTile(
+                    item,
+                    isSaved: _saved.contains(item.id),
+                    onSave: isMine ? null : () => _toggleSaved(item),
+                  );
+                },
               ),
             ),
           if (_isLoading && _error == null) const SliverToBoxAdapter(child: Waiting()),
@@ -267,9 +241,114 @@ class _BrowseScreenState extends State<BrowseScreen> {
     );
   }
 
-  Widget _chip(String label, bool isOn, VoidCallback onTap) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: ChoiceChip(label: Text(label), selected: isOn, showCheckmark: false, onSelected: (_) => onTap()),
+  Widget _kindChip(String label, Set<Condition> conditions) => ChoiceChip(
+    label: Text(label),
+    selected: setEquals(_search.conditions, conditions),
+    showCheckmark: false,
+    onSelected: (_) => _change(_search.withConditions(conditions)),
+  );
+
+  /// The name, the search and the categories. On wide screens the name is in
+  /// the menu above, and the categories stand next to the search.
+  Widget _header(double side) {
+    final theme = Theme.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width >= wideScreen;
+    final title = Semantics(
+      header: true,
+      child: Text(
+        'Find what you need on campus',
+        style: (width >= 1100 ? theme.textTheme.headlineLarge : theme.textTheme.headlineSmall)?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          height: 1.15,
+        ),
+      ),
+    );
+    final search = TextField(
+      controller: _words,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (words) => _change(_search.withWords(words)),
+      decoration: InputDecoration(
+        hintText: 'Search for a book, a lamp, a phone...',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: ListenableBuilder(
+          listenable: _words,
+          builder: (_, _) => _words.text.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: 'Clear the search',
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    _words.clear();
+                    _change(_search.withWords(''));
+                  },
+                ),
+        ),
+      ),
+    );
+
+    return ColoredBox(
+      color: Shades.header(context),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(top: isWide ? 20 : 12, bottom: 16),
+          child: width >= 1100
+              ? Padding(
+                  padding: EdgeInsets.symmetric(horizontal: side),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [title, const SizedBox(height: 16), search],
+                        ),
+                      ),
+                      const SizedBox(width: 32),
+                      SizedBox(width: math.min(588, 84.0 * (_categories.length + 1)), child: _categoryRow(0)),
+                    ],
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: side),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!isWide) const Padding(padding: EdgeInsets.only(bottom: 10), child: BrandRow()),
+                          title,
+                          const SizedBox(height: 14),
+                          search,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _categoryRow(side - 8),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _categoryRow(double side) => SizedBox(
+    height: 64 + MediaQuery.textScalerOf(context).scale(20),
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.symmetric(horizontal: side),
+      children: [
+        _CategoryButton('All', _search.categoryId == null, () => _change(_search.withCategory(null))),
+        for (final category in _categories)
+          _CategoryButton(
+            category.name,
+            _search.categoryId == category.id,
+            () => _change(_search.withCategory(category.id)),
+          ),
+      ],
+    ),
   );
 
   Widget _nothing() {
@@ -294,4 +373,61 @@ class _BrowseScreenState extends State<BrowseScreen> {
             action: FilledButton(onPressed: () => context.push('/sell'), child: const Text('Sell something')),
           );
   }
+}
+
+class _CategoryButton extends StatelessWidget {
+  const _CategoryButton(this.name, this.isOn, this.onTap);
+  final String name;
+  final bool isOn;
+  final VoidCallback onTap;
+
+  /// Admins can add categories, so one without its own picture is normal.
+  static const _icons = {
+    'All': Icons.apps,
+    'Books': Icons.menu_book_outlined,
+    'Clothing': Icons.checkroom_outlined,
+    'Electronics': Icons.devices_outlined,
+    'Furniture': Icons.chair_outlined,
+    'Kitchen': Icons.soup_kitchen_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      selected: isOn,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          width: MediaQuery.textScalerOf(context).scale(84).clamp(84, 140),
+          child: Column(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: isOn ? Colors.white : Shades.headerTile(context),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(_icons[name] ?? Icons.category_outlined, color: isOn ? Shades.indigo : Colors.white),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  height: 1.3,
+                  fontWeight: isOn ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -3,9 +3,9 @@
   "short_name": "CampusCart",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#F1F5F2",
-  "theme_color": "#17453B",
-  "description": "Buy and sell used items with other University of Rwanda students.",
+  "background_color": "#F4F5FB",
+  "theme_color": "#26237A",
+  "description": "Buy and sell new and used items with other University of Rwanda students.",
   "prefer_related_applications": false,
   "icons": [
     {

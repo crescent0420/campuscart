@@ -90,6 +90,12 @@ enum Condition {
   final String code;
   final String label;
 
+  /// Everything that is not new is used, also when it looks like new.
+  static final used = values.where((c) => c.isUsed).toSet();
+  bool get isUsed => this != isNew;
+  String get kind => isUsed ? 'Used' : 'New';
+  String get fullLabel => isUsed ? 'Used, ${label.toLowerCase()}' : label;
+
   static Condition of(String code) => values.firstWhere((c) => c.code == code);
 }
 

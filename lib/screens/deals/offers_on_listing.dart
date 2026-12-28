@@ -53,6 +53,7 @@ class _OpenOffer extends StatelessWidget {
     final market = Scope.read(context).market;
     final buyer = offer.buyer!;
     return Panel(
+      isQuiet: true,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +61,7 @@ class _OpenOffer extends StatelessWidget {
           MemberLine(buyer),
           Row(
             children: [
-              PriceTag(offer.amount),
+              PriceText(offer.amount),
               const SizedBox(width: 10),
               Flexible(child: Text('${timeLeft(offer.expiresAt)} left')),
             ],
