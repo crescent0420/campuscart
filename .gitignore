@@ -50,3 +50,8 @@ app.*.map.json
 # Addresses and keys of each environment
 /config/*.json
 !/config/*.example.json
+
+# Browser tests
+node_modules/
+/e2e/test-results/
+/e2e/playwright-report/

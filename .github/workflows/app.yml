@@ -22,11 +22,49 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: dart format --output none --set-exit-if-changed lib test
+      - run: dart format --output none --set-exit-if-changed lib test tool
       - run: flutter analyze
-      - run: flutter test
+      - run: flutter test --coverage
+      - run: dart run tool/check_coverage.dart
       - name: Build the website
         run: flutter build web --dart-define-from-file=config/local.example.json
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Start Supabase, without the parts the tests do not use
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta > /dev/null
+      - name: Point the app at it
+        run: >
+          supabase status -o json 2> /dev/null
+          | jq '{SUPABASE_URL: .API_URL, SUPABASE_PUBLISHABLE_KEY: .PUBLISHABLE_KEY}' > config/local.json
+      - run: flutter build web --no-web-resources-cdn --dart-define-from-file=config/local.json
+      - name: Install the browser
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Use the app as guests, members and admins
+        working-directory: e2e
+        run: npm test
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: browser-report
+          path: e2e/playwright-report
+          retention-days: 7
 
   android:
     runs-on: ubuntu-latest

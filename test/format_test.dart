@@ -7,7 +7,7 @@ void main() {
     expect(money(5000000), 'RWF 5,000,000');
   });
 
-  test('the time left is rounded up', () {
+  test('B7, B8: the time left is rounded up', () {
     final now = DateTime(2026, 12, 28, 12);
     String left(Duration time) => timeLeft(now.add(time), now: now);
     expect(left(const Duration(days: 60) - const Duration(seconds: 5)), '60 days');
@@ -16,7 +16,7 @@ void main() {
     expect(left(Duration.zero), 'no time');
   });
 
-  test('dates and hours are in Kigali time, whatever the phone says', () {
+  test('B17: dates and hours are in Kigali time, whatever the phone says', () {
     final lateEvening = DateTime.utc(2026, 12, 28, 22, 30);
     expect(shortDate(lateEvening), '29 Dec 2026');
     expect(clock(lateEvening), '00:30');

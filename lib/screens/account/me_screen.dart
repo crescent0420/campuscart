@@ -86,9 +86,11 @@ class MeScreen extends StatelessWidget {
                 icon: Icons.logout,
                 style: ActionStyle.text,
                 onPressed: () async {
-                  final router = GoRouter.of(context);
+                  // Leave this page first. Otherwise the app opens the sign-in
+                  // page and this one at the same time, and shows neither.
+                  context.go('/');
+                  await WidgetsBinding.instance.endOfFrame;
                   await scope.session.signOut();
-                  router.go('/');
                 },
               ),
               TextButton(

@@ -52,33 +52,54 @@ class _ChatLine extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final other = chat.other(me);
     final isUnread = chat.isUnread(me);
-    return ListTile(
-      leading: Face(other),
-      title: Text(other.fullName, style: TextStyle(fontWeight: isUnread ? FontWeight.w800 : FontWeight.w600)),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(chat.listing?.title ?? 'Item no longer available', maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(
-            chat.lastMessage ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: isUnread ? colors.onSurface : colors.onSurfaceVariant,
-              fontWeight: isUnread ? FontWeight.w700 : null,
-            ),
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => context.push('/chats/${chat.id}'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Face(other),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      other.fullName,
+                      style: TextStyle(fontSize: 16, fontWeight: isUnread ? FontWeight.w800 : FontWeight.w600),
+                    ),
+                    Text(
+                      chat.listing?.title ?? 'Item no longer available',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                    Text(
+                      chat.lastMessage ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isUnread ? colors.onSurface : colors.onSurfaceVariant,
+                        fontWeight: isUnread ? FontWeight.w700 : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(ago(chat.lastMessageAt!), style: TextStyle(color: colors.onSurfaceVariant)),
+                  if (isUnread)
+                    const Padding(padding: EdgeInsets.only(top: 6), child: StatusLabel('New', isGood: true)),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(ago(chat.lastMessageAt!), style: TextStyle(color: colors.onSurfaceVariant)),
-          if (isUnread) const Padding(padding: EdgeInsets.only(top: 6), child: StatusLabel('New', isGood: true)),
-        ],
-      ),
-      onTap: () => context.push('/chats/${chat.id}'),
     );
   }
 }

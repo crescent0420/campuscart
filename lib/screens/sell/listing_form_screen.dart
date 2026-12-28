@@ -105,6 +105,9 @@ class _ListingFormState extends State<_ListingForm> {
   late final List<_FormPhoto> _photos = [for (final path in _old?.photoPaths ?? <String>[]) _FormPhoto.old(path)];
   String? _problem;
 
+  /// Reading photos takes a moment on slow phones. Sending waits for them.
+  bool _isReadingPhotos = false;
+
   static String? _known(List<Choice> choices, String? id) => choices.any((c) => c.id == id) ? id : null;
 
   @override
@@ -116,8 +119,13 @@ class _ListingFormState extends State<_ListingForm> {
   }
 
   Future<void> _addPhotos() async {
-    final chosen = await choosePhotos(limit: maxPhotos - _photos.length);
-    if (mounted) setState(() => _photos.addAll(chosen.map(_FormPhoto.fresh)));
+    setState(() => _isReadingPhotos = true);
+    try {
+      final chosen = await choosePhotos(limit: maxPhotos - _photos.length);
+      if (mounted) setState(() => _photos.addAll(chosen.map(_FormPhoto.fresh)));
+    } finally {
+      if (mounted) setState(() => _isReadingPhotos = false);
+    }
   }
 
   Future<void> _submit() async {
@@ -294,7 +302,10 @@ class _ListingFormState extends State<_ListingForm> {
               Notice(text: _problem!, icon: Icons.error_outline, isBad: true),
               const SizedBox(height: 16),
             ],
-            ActionButton(label: _old == null ? 'Put on sale' : 'Save changes', onPressed: _submit),
+            ActionButton(
+              label: _old == null ? 'Put on sale' : 'Save changes',
+              onPressed: _isReadingPhotos ? null : _submit,
+            ),
           ],
         ),
       ),
