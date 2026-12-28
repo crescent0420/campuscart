@@ -118,7 +118,8 @@ class Person {
     await this.click(this.page.getByRole(role, { name, exact }).first());
   }
 
-  /** Types like a person. Slow machines can drop a key, so look at the result. */
+  /** Enters the text in one go, because on a slow computer every single key
+   *  costs up to half a second. Then looks if it really arrived. */
   async type(label, text) {
     const field = this.page.getByRole('textbox', { name: label }).first();
     await expect(async () => {
@@ -128,9 +129,9 @@ class Person {
       await this.frames();
       await expect(field).toBeFocused({ timeout: 1000 });
       await this.page.keyboard.press('ControlOrMeta+A');
-      await this.page.keyboard.type(text, { delay: 15 });
+      await this.page.keyboard.insertText(text);
       await expect(field).toHaveValue(text, { timeout: 1000 });
-    }).toPass({ timeout: 20_000 });
+    }).toPass({ timeout: 45_000 });
   }
 
   async choose(label, option) {

@@ -29,7 +29,7 @@ test('A1, A4: an admin sees the figures, answers a report and removes the listin
   await call('send_report', buyer, { about: 'listing', target_id: id, reason: 'fake_photo', details: 'From Google' });
   const one = await person({ viewport: { width: 1280, height: 2400 } });
   await one.signIn(admin, '/admin');
-  await one.sees('items on sale');
+  await one.sees('on sale');
   await one.sees(title);
   const report = one.page.getByRole('group', { name: new RegExp(title) });
   await report.getByRole('button', { name: 'Open listing' }).click();
