@@ -1,6 +1,6 @@
 // Runs the requests from docs/api.md against a real local Supabase:
 //   supabase start && node --test supabase/tests/api.test.mjs
-// Needs Node 20 or later and nothing else. It refuses to run anywhere but on
+// Needs Node 22 or later and nothing else. It refuses to run anywhere but on
 // this computer, and removes nothing: use "supabase db reset" to clean up.
 import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -33,7 +33,7 @@ async function send(method, path, { as, body, headers = {} } = {}) {
       ...(body !== undefined && { 'content-type': 'application/json' }),
       ...headers,
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || Buffer.isBuffer(body) ? body : JSON.stringify(body),
   });
   const text = await answer.text();
   return { status: answer.status, body: text ? JSON.parse(text) : null };
@@ -60,7 +60,7 @@ async function ok(request) {
 async function refused(request, status, code) {
   const answer = await request;
   assert.equal(answer.status, status, JSON.stringify(answer));
-  assert.ok([answer.body.message, answer.body.code, answer.body.error_code].includes(code), JSON.stringify(answer));
+  assert.ok([answer.body.message, answer.body.code, answer.body.error_code, answer.body.msg].includes(code), JSON.stringify(answer));
 }
 
 async function newMember(name) {
@@ -75,7 +75,39 @@ async function newMember(name) {
 const people = {};
 const ids = {};
 
-const listing = (title, more = {}) => ({
+// The smallest PNG there is: one see-through pixel.
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+const put = (as, path, { bucket = 'listing-photos', body = png, type = 'image/png' } = {}) =>
+  send('POST', `/storage/v1/object/${bucket}/${path}`, { as, body, headers: { 'content-type': type } });
+
+async function upload(as) {
+  const path = `${as.id}/${randomUUID()}.png`;
+  await ok(put(as, path));
+  return path;
+}
+
+// Waits for an email with this subject and returns it, or nothing.
+async function findMail(email, subject, tries = 50) {
+  for (let count = 0; count < tries; count += 1) {
+    const { messages } = await (await fetch(`${env.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
+    const found = messages.find((message) => message.Subject === subject);
+    if (found) return (await fetch(`${env.MAILPIT_URL}/api/v1/message/${found.ID}`)).json();
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  return undefined;
+}
+
+// The 6-digit code in that email.
+async function mailTo(email, subject) {
+  const mail = await findMail(email, subject);
+  assert.ok(mail, `no email "${subject}" arrived`);
+  assert.doesNotMatch(mail.HTML, /https?:/, 'the email holds no link');
+  return mail.HTML.match(/\b\d{6}\b/)?.[0];
+}
+
+const listing = async (title, more = {}) => ({
   title,
   description: 'Used for one year, all pages present.',
   category_id: ids.category_id,
@@ -83,11 +115,23 @@ const listing = (title, more = {}) => ({
   price_rwf: 10000,
   campus_id: ids.campus_id,
   meeting_place: 'Main library',
-  photo_paths: [`${people.seller.id}/${randomUUID()}.jpg`],
+  photo_paths: [await upload(people.seller)],
   ...more,
 });
 
+// A local Supabase that has just started sends its standard emails for some
+// seconds, until the sign-in service has loaded ours from supabase/templates.
+async function waitForOurEmails() {
+  for (let tries = 0; tries < 45; tries += 1) {
+    const email = newEmail();
+    await ok(send('POST', '/auth/v1/signup', { body: { email, password } }));
+    if ((await findMail(email, 'Your CampusCart code', 10)) !== undefined) return;
+  }
+  assert.fail('the emails from supabase/templates were never used');
+}
+
 before(async () => {
+  await waitForOurEmails();
   for (const name of ['seller', 'buyer', 'admin']) people[name] = await newMember(name);
   await ok(asServer('PATCH', `/rest/v1/profiles?id=eq.${people.admin.id}`, { role: 'admin' }));
   people.visitor = {};
@@ -100,13 +144,11 @@ before(async () => {
 
 test('account: sign up, confirm with the code, refresh, new password, sign out', async () => {
   const email = newEmail();
-  await refused(send('POST', '/auth/v1/signup', { body: { email: 'someone@example.com', password } }), 500, 'EMAIL_NOT_ALLOWED');
+  await refused(send('POST', '/auth/v1/signup', { body: { email: 'someone@example.com', password } }), 403, 'EMAIL_NOT_ALLOWED');
   await refused(send('POST', '/auth/v1/signup', { body: { email, password: 'short' } }), 422, 'weak_password');
 
-  // The admin link gives the code that the email would show.
-  const { email_otp: code } = await ok(
-    asServer('POST', '/auth/v1/admin/generate_link', { type: 'signup', email, password, data: { full_name: 'New Person' } }),
-  );
+  await ok(send('POST', '/auth/v1/signup', { body: { email, password, data: { full_name: 'New Person' } } }));
+  const code = await mailTo(email, 'Your CampusCart code');
   const signIn = { body: { email, password } };
   await refused(send('POST', '/auth/v1/token?grant_type=password', signIn), 400, 'email_not_confirmed');
   await refused(send('POST', '/auth/v1/verify', { body: { type: 'signup', email, token: '000000' === code ? '111111' : '000000' } }), 403, 'otp_expired');
@@ -118,24 +160,48 @@ test('account: sign up, confirm with the code, refresh, new password, sign out',
   const [account] = await ok(call('my_account', me));
   assert.deepEqual([account.full_name, account.role, account.suspended_at], ['New Person', 'member', null]);
 
-  const { email_otp: resetCode } = await ok(asServer('POST', '/auth/v1/admin/generate_link', { type: 'recovery', email }));
+  await ok(send('POST', '/auth/v1/recover', { body: { email } }));
+  const resetCode = await mailTo(email, 'Your CampusCart password code');
   const reset = await ok(send('POST', '/auth/v1/verify', { body: { type: 'recovery', email, token: resetCode } }));
   const changed = randomBytes(12).toString('hex');
   await ok(send('PUT', '/auth/v1/user', { as: { token: reset.access_token }, body: { password: changed } }));
+  await mailTo(email, 'Your CampusCart password was changed');
   await refused(send('POST', '/auth/v1/token?grant_type=password', signIn), 400, 'invalid_credentials');
   const known = await ok(send('POST', '/auth/v1/signup', signIn));
   assert.equal(known.error_code, undefined, 'does not tell that the address has an account');
   await ok(send('POST', '/auth/v1/logout', { as: { token: reset.access_token } }));
 });
 
+test('photos: only your own folder, only photos, and used ones stay', async () => {
+  const { seller, buyer, visitor } = people;
+  const mine = `${buyer.id}/${randomUUID()}.png`;
+  await refused(put(visitor, mine), 400, 'new row violates row-level security policy');
+  await refused(put(buyer, `${seller.id}/${randomUUID()}.png`), 400, 'new row violates row-level security policy');
+  await refused(put(buyer, mine, { body: Buffer.from('<h1>hi</h1>'), type: 'text/html' }), 400, 'mime type text/html is not supported');
+  await refused(put(buyer, mine, { body: Buffer.alloc(5 * 1024 * 1024 + 1) }), 400, 'The object exceeded the maximum allowed size');
+  await ok(put(buyer, mine));
+  await refused(put(buyer, mine), 400, 'The resource already exists');
+  const photo = await fetch(`${url}/storage/v1/object/public/listing-photos/${mine}`);
+  assert.deepEqual([photo.status, photo.headers.get('content-type')], [200, 'image/png'], 'visitors can open it');
+
+  const remove = (as, path) => send('DELETE', '/storage/v1/object/listing-photos', { as, body: { prefixes: [path] } });
+  assert.deepEqual(await ok(remove(seller, mine)), [], 'others cannot delete it');
+  assert.equal((await ok(remove(buyer, mine))).length, 1);
+
+  const item = await listing('Item with a photo');
+  await refused(call('create_listing', seller, { ...item, photo_paths: [`${seller.id}/missing.png`] }), 400, 'PHOTO_NOT_UPLOADED');
+  await ok(call('create_listing', seller, item));
+  assert.deepEqual(await ok(remove(seller, item.photo_paths[0])), [], 'a used photo stays');
+});
+
 test('selling and buying, from the listing to the ratings', async () => {
   const { seller, buyer } = people;
-  await refused(call('create_listing', people.visitor, listing('Calculus textbook')), 401, '42501');
-  await refused(call('create_listing', seller, listing('Calculus textbook', { price_rwf: 50 })), 400, '23514');
-  ids.listing_id = await ok(call('create_listing', seller, listing('Calculus textbook', { faults: 'Torn cover' })));
+  await refused(call('create_listing', people.visitor, await listing('Calculus textbook')), 401, '42501');
+  await refused(call('create_listing', seller, await listing('Calculus textbook', { price_rwf: 50 })), 400, '23514');
+  ids.listing_id = await ok(call('create_listing', seller, await listing('Calculus textbook', { faults: 'Torn cover' })));
   await ok(call('set_listing_photos', seller, {
     listing_id: ids.listing_id,
-    photo_paths: [1, 2].map(() => `${seller.id}/${randomUUID()}.jpg`),
+    photo_paths: [await upload(seller), await upload(seller)],
   }));
   await ok(call('hide_listing', seller, { listing_id: ids.listing_id }));
   await ok(call('relist_listing', seller, { listing_id: ids.listing_id }));
@@ -166,7 +232,7 @@ test('selling and buying, from the listing to the ratings', async () => {
 test('chat, saving, blocking and reporting', async () => {
   const { seller, buyer, admin } = people;
   // This listing stays on sale, so the reading test can find it.
-  ids.listing_id = await ok(call('create_listing', seller, listing('Calculus exercises')));
+  ids.listing_id = await ok(call('create_listing', seller, await listing('Calculus exercises')));
   await ok(send('PATCH', `/rest/v1/listings?id=eq.${ids.listing_id}`, { as: seller, body: { price_rwf: 12000 } }));
   await ok(call('make_offer', buyer, { listing_id: ids.listing_id, amount_rwf: 11000 }));
   ids.conversation_id = await ok(call('open_conversation', buyer, { listing_id: ids.listing_id }));
@@ -194,13 +260,56 @@ test('chat, saving, blocking and reporting', async () => {
   await ok(call('close_report', admin, { report_id, upheld: false, reason: 'Nothing wrong' }));
 });
 
+test('live chat reaches the two people in it and nobody else', async () => {
+  const { seller } = people;
+  const outsider = await newMember('Outsider');
+  const listing_id = await ok(call('create_listing', seller, await listing('Desk fan')));
+  const other = await newMember('Other buyer');
+  const conversation_id = await ok(call('open_conversation', other, { listing_id }));
+
+  const listen = (as) => new Promise((ready, fail) => {
+    const heard = [];
+    const socket = new WebSocket(`${url.replace('http', 'ws')}/realtime/v1/websocket?apikey=${env.PUBLISHABLE_KEY}&vsn=1.0.0`);
+    const timer = setTimeout(() => fail(new Error('live chat did not start')), 20000);
+    socket.onopen = () => socket.send(JSON.stringify({
+      topic: 'realtime:messages', event: 'phx_join', ref: '1', join_ref: '1',
+      payload: { access_token: as.token, config: { postgres_changes: [{ event: 'INSERT', schema: 'public', table: 'messages' }] } },
+    }));
+    socket.onmessage = ({ data }) => {
+      const { event, payload } = JSON.parse(data);
+      if (event === 'postgres_changes') heard.push(payload.data.record.body);
+      if (event === 'system' && payload.extension === 'postgres_changes') {
+        clearTimeout(timer);
+        if (payload.status === 'ok') ready({ heard, socket });
+        else fail(new Error(JSON.stringify(payload)));
+      }
+    };
+    socket.onerror = () => fail(new Error('live chat refused the connection'));
+  });
+
+  const [inChat, outside] = await Promise.all([listen(seller), listen(outsider)]);
+  await ok(call('send_message', other, { conversation_id, body: 'Hello live' }));
+  for (let tries = 0; tries < 100 && inChat.heard.length === 0; tries += 1) await new Promise((done) => setTimeout(done, 100));
+  await new Promise((done) => setTimeout(done, 1000));
+  inChat.socket.close();
+  outside.socket.close();
+  assert.deepEqual(inChat.heard, ['Hello live']);
+  assert.deepEqual(outside.heard, []);
+});
+
 test('admin work', async () => {
   const { seller, buyer, admin } = people;
-  const listing_id = await ok(call('create_listing', seller, listing('Fake phone')));
+  const listing_id = await ok(call('create_listing', seller, await listing('Fake phone')));
   await ok(call('remove_listing', admin, { listing_id, reason: 'Fake photo' }));
   await ok(call('suspend_member', admin, { member_id: seller.id, reason: 'Fake listing' }));
   await refused(call('hide_listing', seller, { listing_id: ids.listing_id }), 400, 'MEMBER_SUSPENDED');
+  const found = await ok(call('admin_members', admin, { search: 'seller', suspended_only: true }));
+  assert.ok(found.some((member) => member.id === seller.id));
   await ok(call('restore_member', admin, { member_id: seller.id, reason: 'Talked with them' }));
+
+  await refused(call('dashboard_figures', buyer), 400, 'ADMIN_ONLY');
+  const [figures] = await ok(call('dashboard_figures', admin));
+  assert.ok(figures.members >= 3 && figures.listings_on_sale >= 1 && figures.sales_completed >= 1);
 
   for (const [table, row] of [
     ['categories', { slug: `t${randomBytes(6).toString('hex')}`, name: `Test ${randomUUID()}` }],

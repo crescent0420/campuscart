@@ -282,22 +282,25 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
-
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      // The emails show a code to type in the app. They hold no link, because
+      // university mail filters open links and would use them up.
+      "template": {
+        "confirmation": {
+          "subject": "Your CampusCart code",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Your CampusCart password code",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Your CampusCart password was changed",
+          "content_path": "./supabase/templates/password_changed.html"
+        }
+      },
     },
 
     "sms": {
@@ -338,6 +341,13 @@
     // },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
+    // Gives a clear answer to addresses outside the university.
+    "hook": {
+      "before_user_created": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/private/before_user_created"
+      }
+    },
     // "hook": {
     //   "before_user_created": {
     //     "enabled": true,

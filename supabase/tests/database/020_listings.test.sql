@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(35);
 create temp table t as select tests.new_member('Seller') as seller, tests.new_member('Buyer') as buyer,
   tests.new_member('Other') as other, tests.new_admin('Admin') as admin,
   (select id from public.categories where slug = 'books') as books,
@@ -10,6 +10,7 @@ grant select on t to anon, authenticated;
 create function pg_temp.post(price int, photos text[], title text default 'Desk lamp') returns uuid language sql as $$
   select public.create_listing(title, 'Works well, warm light.', t.books, 'good', price, t.huye, 'Gate', photos) from t $$;
 grant execute on function pg_temp.post(int, text[], text) to authenticated;
+select tests.upload(t.seller, f) from t, unnest(array['a', 'b', 'q1', 'q2', 'q3', 'q4', 'q5']) f;
 
 -- B3
 select tests.act_as((select seller from t));
@@ -25,6 +26,8 @@ select lives_ok($$select pg_temp.post(500, (select array_agg(seller || '/q' || n
   'B3: 5 photos are allowed');
 select throws_ok($$select pg_temp.post(500, array[(select other from t) || '/a.jpg'])$$, 'P0001', 'PHOTO_NOT_YOURS',
   'photos of another member are refused');
+select throws_ok($$select pg_temp.post(500, array[(select seller from t) || '/never.jpg'])$$, 'P0001', 'PHOTO_NOT_UPLOADED',
+  'the photo must be uploaded first');
 select throws_ok($$select pg_temp.post(500, array[(select seller from t) || '/../x/a.jpg'])$$, 'P0001', 'PHOTO_NOT_YOURS',
   'photo paths cannot leave the member''s folder');
 select throws_ok($$select pg_temp.post(500, array[(select seller from t) || '/a.jpg'])$$, 'P0001', 'PHOTO_USED_TWICE',

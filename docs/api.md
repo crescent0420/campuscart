@@ -20,14 +20,14 @@ There are three kinds of request: **reading** a table, a few **simple changes**,
 
 | Request | Send | Result |
 | --- | --- | --- |
-| `POST /auth/v1/signup` | `email`, `password` (8 or more characters), `data.full_name` | A code goes to the email. No session yet |
+| `POST /auth/v1/signup` | `email`, `password` (8 or more characters), `data.full_name` | A 6-digit code goes to the email. It works for 1 hour. No session yet |
 | `POST /auth/v1/verify` | `type: "signup"`, `email`, `token` (the code) | Session: `access_token` (1 hour) and `refresh_token` |
 | `POST /auth/v1/resend` | `type: "signup"`, `email` | A new code |
 | `POST /auth/v1/token?grant_type=password` | `email`, `password` | Session |
 | `POST /auth/v1/token?grant_type=refresh_token` | `refresh_token` | New session. Each refresh token works once |
 | `POST /auth/v1/recover` | `email` | A reset code goes to the email |
 | `POST /auth/v1/verify` | `type: "recovery"`, `email`, `token` | Session, used to set the new password |
-| `PUT /auth/v1/user` | `password` | Password changed |
+| `PUT /auth/v1/user` | `password` | Password changed, and an email says so |
 | `POST /auth/v1/logout` | nothing | Signed out |
 
 `supabase_flutter` stores the session and refreshes it by itself. After signing in, the app calls `my_account` to learn the member's role and if they are suspended.
@@ -180,8 +180,8 @@ Member actions, except `mark_conversation_read` and `my_account`, can also answe
 | Action | Who | Fields | Answer | Can be refused with | Stories |
 | --- | --- | --- | --- | --- | --- |
 | `my_account` | Member | | `id`, `full_name`, `role`, `suspended_at` | | U1 |
-| `create_listing` | Member | `title`, `description`, `category_id`, `condition`, `price_rwf`, `campus_id`, `meeting_place`, `photo_paths`, `faults?` | New id | `TOO_MANY_LISTINGS`, `PHOTO_COUNT`, `PHOTO_NOT_YOURS`, `PHOTO_USED_TWICE`, `CATEGORY_NOT_AVAILABLE`, `CAMPUS_NOT_AVAILABLE` | S1 |
-| `set_listing_photos` | Seller | `listing_id`, `photo_paths` | | `LISTING_NOT_FOUND`, `LISTING_LOCKED`, `PHOTO_COUNT`, `PHOTO_NOT_YOURS`, `PHOTO_USED_TWICE` | S2 |
+| `create_listing` | Member | `title`, `description`, `category_id`, `condition`, `price_rwf`, `campus_id`, `meeting_place`, `photo_paths`, `faults?` | New id | `TOO_MANY_LISTINGS`, `PHOTO_COUNT`, `PHOTO_NOT_YOURS`, `PHOTO_NOT_UPLOADED`, `PHOTO_USED_TWICE`, `CATEGORY_NOT_AVAILABLE`, `CAMPUS_NOT_AVAILABLE` | S1 |
+| `set_listing_photos` | Seller | `listing_id`, `photo_paths` | | `LISTING_NOT_FOUND`, `LISTING_LOCKED`, `PHOTO_COUNT`, `PHOTO_NOT_YOURS`, `PHOTO_NOT_UPLOADED`, `PHOTO_USED_TWICE` | S2 |
 | `hide_listing` | Seller | `listing_id` | | `LISTING_NOT_FOUND`, `STATUS_NOT_ALLOWED` | S2 |
 | `relist_listing` | Seller | `listing_id` | | `LISTING_NOT_FOUND`, `STATUS_NOT_ALLOWED`, `TOO_MANY_LISTINGS` | S2 |
 | `make_offer` | Buyer | `listing_id`, `amount_rwf` | New id | `LISTING_NOT_ON_SALE`, `OWN_LISTING`, `MEMBER_BLOCKED`, `AMOUNT_NOT_ALLOWED`, `OFFER_ALREADY_OPEN` | P4 |
@@ -200,6 +200,8 @@ Member actions, except `mark_conversation_read` and `my_account`, can also answe
 | `close_report` | Admin | `report_id`, `upheld`, `reason` | | `REPORT_CLOSED`, `DECISION_REQUIRED`, `REASON_REQUIRED` | A1 |
 | `suspend_member` | Admin | `member_id`, `reason` | | `MEMBER_NOT_SUSPENDABLE`, `REASON_REQUIRED` | A2 |
 | `restore_member` | Admin | `member_id`, `reason` | | `MEMBER_NOT_SUSPENDED`, `REASON_REQUIRED` | A2 |
+| `admin_members` | Admin | `search?`, `suspended_only?` | Up to 50 rows: `id`, `full_name`, `role`, `suspended_at`, `sales_count`, `open_reports`, `created_at`. Never the email | | A2 |
+| `dashboard_figures` | Admin | | `members`, `listings_on_sale`, `sales_completed`, `reports_open` | | A4 |
 
 `condition` is `new`, `like_new`, `good`, `fair` or `worn`. A report's `reason` is `fake_photo`, `wrong_item`, `not_received`, `scam`, `rude`, `forbidden_item` or `other`.
 
@@ -234,17 +236,35 @@ Account errors look different: the code is in `error_code`.
 | 422 | `weak_password` | Fewer than 8 characters |
 | 429 | `over_email_send_rate_limit` | Too many emails; wait a little |
 
-Signing up with an address outside the university answers `EMAIL_NOT_ALLOWED`. The app checks the ending first, so members rarely see it. Signing up with an address that already has an account gives a normal-looking answer on purpose, so nobody can test who has an account.
+Signing up with an address outside the university answers `403` with `EMAIL_NOT_ALLOWED` in `msg`. The app checks the ending first, so members rarely see it. Signing up with an address that already has an account gives a normal-looking answer on purpose, so nobody can test who has an account.
 
-## Added in step 4
+## Photos
 
-These are designed here but not built yet.
+1. Shrink the photo in the app. Listing photos can be 5 MB at most, profile photos 2 MB; JPG, PNG or WebP.
+2. Upload it: `POST /storage/v1/object/listing-photos/{my_id}/{random id}.jpg` with the file as the body and its type in `Content-Type`.
+3. Send the paths, `{my_id}/{random id}.jpg`, to `create_listing` or `set_listing_photos`. For a profile photo, use the bucket `profile-photos` and set `photo_path` on the profile.
 
-| Piece | Design | Stories |
+Anyone can open a photo at `/storage/v1/object/public/{bucket}/{path}`.
+
+A member can have 10 uploaded photos that are not used yet. Unused photos are deleted with `DELETE /storage/v1/object/{bucket}` and `{ "prefixes": ["{path}"] }`; the app does this after replacing photos or leaving the form. Photos in use stay, so a buyer never loses the pictures of a sale.
+
+| HTTP | `message` | Meaning |
 | --- | --- | --- |
-| Listing photos | Upload to the public bucket `listing-photos` as `{my_id}/{random id}.jpg`, then send the paths to `create_listing`. The app shrinks them first; 5 MB at most; JPG, PNG or WebP | S1 |
-| Profile photos | Public bucket `profile-photos`, same path rule, 2 MB at most | U2 |
-| Live chat | The app listens for new rows in `messages`. The same permissions apply, so it only hears its own chats | P5 |
-| `admin_members` | Admin action with `search?` and `suspended_only?`. Answers name, role and suspension, never the email | A2 |
-| `dashboard_figures` | Admin action. Answers the number of members, items on sale, completed sales and open reports | A4 |
-| Emails | Sign-up and reset emails that show the code | V2, U1 |
+| 400 | `new row violates row-level security policy` | Not your folder, not signed in, suspended, a bad file name, or 10 unused photos |
+| 400 | `mime type ... is not supported` | Not a JPG, PNG or WebP |
+| 400 | `The object exceeded the maximum allowed size` | Too large |
+
+## Live chat
+
+The app opens one live connection and asks for new rows in `messages`. The reading rules apply, so members hear only about their own chats. In Flutter:
+
+```dart
+supabase.channel('messages').onPostgresChanges(
+  event: PostgresChangeEvent.insert,
+  schema: 'public',
+  table: 'messages',
+  callback: (change) => showMessage(change.newRecord),
+).subscribe();
+```
+
+Live messages can be missed while the phone is offline, so the app reads the chat again when it reconnects.

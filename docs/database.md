@@ -10,6 +10,7 @@ PostgreSQL 17 on Supabase. The app talks to the database directly, so the databa
 | `supabase/migrations/…_rules.sql` | Rules that apply to every change: who can join, status flow, price history, locked fields, totals |
 | `supabase/migrations/…_actions.sql` | What members and admins can do, one function per action |
 | `supabase/migrations/…_permissions.sql` | Who can see and change what |
+| `supabase/migrations/…_backend.sql` | Photo storage, live chat, the sign-up check, scheduled work, and the admin's member list and figures |
 | `supabase/tests/` | Tests for all of it |
 
 Migrations run once, in order. After this step is merged, change the database with a new migration file, never by editing an old one.
@@ -47,7 +48,7 @@ Everything else goes through an action.
 | Seller | `create_listing`, `set_listing_photos`, `hide_listing`, `relist_listing`, `decline_offer`, `accept_offer`, `mark_handed_over` |
 | Buyer | `make_offer`, `withdraw_offer`, `open_conversation`, `confirm_received` |
 | Both | `cancel_sale`, `rate_sale`, `send_message`, `mark_conversation_read`, `send_report`, `my_account` |
-| Admin | `remove_listing`, `suspend_member`, `restore_member`, `close_report` |
+| Admin | `remove_listing`, `suspend_member`, `restore_member`, `close_report`, `admin_members`, `dashboard_figures` |
 
 A refused action returns a short code, such as `LISTING_NOT_ON_SALE`, and a plain sentence in `hint`. The app turns the code into its own text, which makes translation possible later.
 
@@ -55,7 +56,7 @@ A refused action returns a short code, such as `LISTING_NOT_ON_SALE`, and a plai
 
 | Rule | Where |
 | --- | --- |
-| B1, B2 | `check_email` and `create_profile` on `auth.users`; demo addresses in `private.allowed_emails` |
+| B1, B2 | `before_user_created` gives the clear answer at sign-up; `check_email` and `create_profile` on `auth.users` have the last word; demo addresses in `private.allowed_emails` |
 | B3 | Column limits on `listings`; `save_photos`; the `needs_photo` trigger |
 | B4 | `save_price_change` and `check_listing_change`; the amount is copied into `sales` |
 | B5 | `check_listing_change` |
@@ -94,8 +95,19 @@ node --test supabase/tests/api.test.mjs   # every request in api.md
 supabase db reset                    # start again from empty; do this before testing the rules again
 ```
 
-The API test needs Node 20 or later. On Windows, run the third command in Git Bash. GitHub runs the same checks on every pull request.
+The API test needs Node 22 or later. On Windows, run the third command in Git Bash. GitHub runs the same checks on every pull request.
 
-## Left for step 4
+## Work done on a schedule
 
-Photo storage and its permissions, live chat updates, emails, running `run_upkeep` on a schedule, and the admin dashboard figures.
+`pg_cron` runs inside the database:
+
+| Job | When | What |
+| --- | --- | --- |
+| `campuscart-upkeep` | every 5 minutes | `private.run_upkeep()` |
+| `campuscart-cron-log` | every day | Deletes run records older than 7 days |
+
+## Settings outside the database
+
+`supabase/config.jsonc` holds the sign-in settings, and `supabase/templates/` the emails. The emails show a code and no link, because university mail filters open links and could use them up.
+
+The hosted project needs its own email service. Supabase's built-in one [only writes to members of the project's team](https://supabase.com/docs/guides/auth/auth-smtp), and free projects cannot change the email texts without their own service. This is set up in step 7.

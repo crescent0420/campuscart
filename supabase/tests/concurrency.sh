@@ -22,11 +22,15 @@ new_member() {
     from gen_random_uuid() id returning id;" | sql
 }
 
+upload() { # owner, file name
+  echo "insert into storage.objects (bucket_id, name) values ('listing-photos', '$1/$2') returning name;" | sql
+}
+
 post() { # seller, title
   as_member "$1" "select public.create_listing('$2', 'Made by the concurrency check.',
     (select id from public.categories where slug = 'books'), 'good', 5000,
     (select id from public.campuses where name = 'Huye'), 'Gate',
-    array['$1/' || replace(gen_random_uuid()::text, '-', '') || '.jpg']);"
+    array['$(upload "$1" "p$RANDOM$RANDOM$RANDOM.jpg")']);"
 }
 
 expect() { # what, wanted, found
@@ -70,7 +74,7 @@ refused_with 'B9: an offer being accepted cannot be withdrawn' OFFER_NOT_OPEN "$
 for n in $(seq 1 19); do post "$second" "Item $n" > /dev/null; done
 as_member "$second" "select public.create_listing('Item 20', 'Made by the concurrency check.',
   (select id from public.categories where slug = 'books'), 'good', 5000,
-  (select id from public.campuses where name = 'Huye'), 'Gate', array['$second/twenty.jpg']);
+  (select id from public.campuses where name = 'Huye'), 'Gate', array['$(upload "$second" twenty.jpg)']);
   select pg_sleep(3);" > /dev/null &
 sleep 1
 if post "$second" 'Item 21' > /dev/null 2> "$errors"; then

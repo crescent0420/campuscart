@@ -15,8 +15,9 @@ select is_empty($$select p.oid::regprocedure from pg_proc p where p.pronamespace
 select is_empty($$select table_name, privilege_type from information_schema.role_table_grants
   where grantee = 'anon' and table_schema = 'public' and privilege_type <> 'SELECT'$$, 'visitors can change no table');
 select is_empty($$select p.oid::regprocedure from pg_proc p where p.pronamespace = 'private'::regnamespace
-  and p.proname not in ('is_admin', 'is_active_member', 'is_involved', 'sale_is_reported', 'conversation_is_reported')
-  and has_function_privilege('authenticated', p.oid, 'execute')$$, 'members can run only the five yes/no helpers in private');
+  and p.proname not in ('is_admin', 'is_active_member', 'is_involved', 'sale_is_reported', 'conversation_is_reported',
+    'photo_in_use', 'can_upload')
+  and has_function_privilege('authenticated', p.oid, 'execute')$$, 'members can run only the seven yes/no helpers in private');
 select is_empty($$select c.conrelid::regclass, a.attname from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
   where c.contype = 'f' and c.connamespace = 'public'::regnamespace and a.attname not in ('cancelled_by', 'closed_by')
   and c.conrelid <> 'public.admin_actions'::regclass
