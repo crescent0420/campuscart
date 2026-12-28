@@ -11,6 +11,7 @@ PostgreSQL 17 on Supabase. The app talks to the database directly, so the databa
 | `supabase/migrations/…_actions.sql` | What members and admins can do, one function per action |
 | `supabase/migrations/…_permissions.sql` | Who can see and change what |
 | `supabase/migrations/…_backend.sql` | Photo storage, live chat, the sign-up check, scheduled work, and the admin's member list and figures |
+| `supabase/migrations/…_sale_chat.sql` | Lets the two people in a sale open their chat |
 | `supabase/tests/` | Tests for all of it |
 
 Migrations run once, in order. After this step is merged, change the database with a new migration file, never by editing an old one.
@@ -47,7 +48,7 @@ Everything else goes through an action.
 | --- | --- |
 | Seller | `create_listing`, `set_listing_photos`, `hide_listing`, `relist_listing`, `decline_offer`, `accept_offer`, `mark_handed_over` |
 | Buyer | `make_offer`, `withdraw_offer`, `open_conversation`, `confirm_received` |
-| Both | `cancel_sale`, `rate_sale`, `send_message`, `mark_conversation_read`, `send_report`, `my_account` |
+| Both | `cancel_sale`, `rate_sale`, `open_sale_conversation`, `send_message`, `mark_conversation_read`, `send_report`, `my_account` |
 | Admin | `remove_listing`, `suspend_member`, `restore_member`, `close_report`, `admin_members`, `dashboard_figures` |
 
 A refused action returns a short code, such as `LISTING_NOT_ON_SALE`, and a plain sentence in `hint`. The app turns the code into its own text, which makes translation possible later.
