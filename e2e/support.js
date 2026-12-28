@@ -97,16 +97,35 @@ class Person {
     return this.page.getByRole('button', { name, ...options });
   }
 
+  /** Waits until the page has been drawn some more times, however slow the computer is. */
+  frames(count = 10) {
+    return this.page.evaluate((left) => new Promise((done) => {
+      const next = () => (left-- > 0 ? requestAnimationFrame(next) : done());
+      next();
+    }), count);
+  }
+
+  /** Clicks where Flutter draws the thing. Scrolling moves the description at
+   *  once, but the drawing a moment later, and a click in between would land on
+   *  whatever is still drawn there. */
+  async click(target) {
+    await target.scrollIntoViewIfNeeded();
+    await this.frames();
+    await target.click();
+  }
+
   async tap(name, { role = 'button', exact = false } = {}) {
-    await this.page.getByRole(role, { name, exact }).first().click();
+    await this.click(this.page.getByRole(role, { name, exact }).first());
   }
 
   /** Types like a person. Slow machines can drop a key, so look at the result. */
   async type(label, text) {
     const field = this.page.getByRole('textbox', { name: label }).first();
     await expect(async () => {
-      await field.click();
-      // The page can scroll at the click, so that it lands on another field.
+      await this.click(field);
+      // Flutter can still move the keyboard to the field it saw the click on.
+      // Typing before that is settled would change that other field.
+      await this.frames();
       await expect(field).toBeFocused({ timeout: 1000 });
       await this.page.keyboard.press('ControlOrMeta+A');
       await this.page.keyboard.type(text, { delay: 15 });
@@ -138,7 +157,7 @@ class Person {
 
   /** Text on the page, also when it is part of a button's name. */
   async sees(text) {
-    await expect.poll(() => this.page.locator('flutter-view').ariaSnapshot(), { timeout: 15_000 }).toContain(text);
+    await expect.poll(() => this.page.locator('flutter-view').ariaSnapshot(), { timeout: 30_000 }).toContain(text);
   }
 
   async doesNotSee(text) {

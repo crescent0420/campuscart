@@ -41,6 +41,20 @@ class _ProfileFormState extends State<_ProfileForm> {
   late String? _campusId = widget.campuses.any((c) => c.id == widget.profile.campusId) ? widget.profile.campusId : null;
   NewPhoto? _photo;
 
+  /// Reading a photo takes a moment on slow phones. Saving waits for it, or
+  /// the profile would be saved without the photo.
+  bool _isReadingPhoto = false;
+
+  Future<void> _choosePhoto() async {
+    setState(() => _isReadingPhoto = true);
+    try {
+      final photos = await choosePhotos(longestSide: 512);
+      if (mounted && photos.isNotEmpty) setState(() => _photo = photos.first);
+    } finally {
+      if (mounted) setState(() => _isReadingPhoto = false);
+    }
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -85,10 +99,7 @@ class _ProfileFormState extends State<_ProfileForm> {
                   label: widget.profile.photoPath == null && _photo == null ? 'Add a photo' : 'Change photo',
                   icon: Icons.photo_outlined,
                   style: ActionStyle.outlined,
-                  onPressed: () async {
-                    final photos = await choosePhotos(longestSide: 512);
-                    if (mounted && photos.isNotEmpty) setState(() => _photo = photos.first);
-                  },
+                  onPressed: _choosePhoto,
                 ),
               ),
             ],
@@ -112,7 +123,7 @@ class _ProfileFormState extends State<_ProfileForm> {
             onChanged: (id) => _campusId = id,
           ),
           const SizedBox(height: 24),
-          ActionButton(label: 'Save profile', onPressed: _save),
+          ActionButton(label: 'Save profile', onPressed: _isReadingPhoto ? null : _save),
         ],
       ),
     ),

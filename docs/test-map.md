@@ -7,14 +7,14 @@ Which tests cover each story and rule from [requirements.md](requirements.md). W
 | V1 | `account.spec.js` | `guest_test.dart` |  |
 | V2 | `account.spec.js` | `guest_test.dart` |  |
 | U1 | `account.spec.js` | `guest_test.dart`, `member_test.dart` |  |
-| U2 | `account.spec.js` | `member_test.dart` |  |
+| U2 | `account.spec.js` | `member_test.dart`, `photo_test.dart` |  |
 | P1 | `account.spec.js` | `guest_test.dart` |  |
 | P2 | `market.spec.js` | `member_test.dart` |  |
 | P3 | `market.spec.js` | `member_test.dart` |  |
 | P4 | `market.spec.js` | `member_test.dart` |  |
 | P5 | `market.spec.js` | `member_test.dart` |  |
 | P6 | `market.spec.js` | `member_test.dart` |  |
-| S1 | `market.spec.js` | `member_test.dart` |  |
+| S1 | `market.spec.js` | `member_test.dart`, `photo_test.dart` |  |
 | S2 | `market.spec.js` | `member_test.dart` |  |
 | S3 | `market.spec.js` | `member_test.dart` |  |
 | S4 | `market.spec.js` | `member_test.dart` |  |
