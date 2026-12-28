@@ -41,6 +41,14 @@ begin
   perform set_config('role', 'anon', true);
 end; $$;
 
+-- Pretends that this member uploaded a photo and returns its path.
+create function tests.upload(owner uuid, file text default replace(gen_random_uuid()::text, '-', ''),
+                             bucket text default 'listing-photos')
+returns text language sql security definer set search_path = '' as $$
+  insert into storage.objects (bucket_id, name, owner_id)
+  values (bucket, owner::text || '/' || file || '.jpg', owner::text) returning name;
+$$;
+
 -- Puts an item on sale for a member, with one photo, through the real action.
 create function tests.new_listing(seller uuid, title text default 'Calculus textbook', price integer default 10000)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -53,7 +61,7 @@ begin
     title, 'Used for one year, all pages present.',
     (select id from public.categories where slug = 'books'), 'good', price,
     (select id from public.campuses where name = 'Huye'), 'Main library',
-    array[seller::text || '/' || replace(gen_random_uuid()::text, '-', '') || '.jpg']);
+    array[tests.upload(seller)]);
   perform set_config('request.jwt.claims', coalesce(before, ''), true);
   return new_id;
 end; $$;
