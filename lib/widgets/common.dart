@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/messages.dart';
-import '../core/theme.dart';
 
 /// A page with a title and one column that stays readable on wide screens.
 class AppPage extends StatelessWidget {
@@ -16,7 +15,15 @@ class AppPage extends StatelessWidget {
     this.width = 680,
     this.bottom,
     this.hasWayBack = true,
+    this.footer,
+    this.isOverPhoto = false,
   });
+
+  /// Stays at the bottom of the screen, for the most important buttons.
+  final Widget? footer;
+
+  /// The page starts with a photo, and the buttons at the top lie on it.
+  final bool isOverPhoto;
 
   /// False on the main tabs, which have the menu.
   final bool hasWayBack;
@@ -27,8 +34,29 @@ class AppPage extends StatelessWidget {
   final PreferredSizeWidget? bottom;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final page = _page(context);
+    if (!isOverPhoto) return page;
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
+          fixedSize: const Size.square(40),
+          minimumSize: const Size.square(40),
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+      ),
+      child: page,
+    );
+  }
+
+  Widget _page(BuildContext context) => Scaffold(
+    extendBodyBehindAppBar: isOverPhoto,
+    bottomNavigationBar: footer,
     appBar: AppBar(
+      backgroundColor: isOverPhoto ? Colors.transparent : null,
+      foregroundColor: isOverPhoto ? Colors.black : null,
       // A page opened from a link has nothing to go back to, so offer the
       // browse page instead.
       leading: context.canPop() || !hasWayBack
@@ -45,6 +73,7 @@ class AppPage extends StatelessWidget {
       bottom: bottom,
     ),
     body: SafeArea(
+      top: !isOverPhoto,
       child: Centered(width: width, child: child),
     ),
   );
@@ -212,17 +241,15 @@ class Heading extends StatelessWidget {
   );
 }
 
-/// A white block that groups related things on a page. A quiet one is grey,
-/// for a block on something white.
+/// A soft grey block that groups related things on a page.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.isQuiet = false});
+  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(16)});
   final Widget child;
   final EdgeInsets padding;
-  final bool isQuiet;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: isQuiet ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.surfaceContainerLowest,
+    color: Theme.of(context).colorScheme.surfaceContainer,
     borderRadius: BorderRadius.circular(16),
     clipBehavior: Clip.antiAlias,
     child: Padding(padding: padding, child: child),
@@ -287,7 +314,7 @@ class ActionButton extends StatefulWidget {
   State<ActionButton> createState() => _ActionButtonState();
 }
 
-enum ActionStyle { filled, offer, outlined, text }
+enum ActionStyle { filled, outlined, text }
 
 class _ActionButtonState extends State<ActionButton> {
   bool _busy = false;
@@ -314,12 +341,6 @@ class _ActionButtonState extends State<ActionButton> {
     final label = Text(widget.label);
     return switch (widget.style) {
       ActionStyle.filled => FilledButton.icon(onPressed: press, icon: icon, label: label),
-      ActionStyle.offer => FilledButton.icon(
-        style: FilledButton.styleFrom(backgroundColor: Shades.amber, foregroundColor: Shades.ink),
-        onPressed: press,
-        icon: icon,
-        label: label,
-      ),
       ActionStyle.outlined => OutlinedButton.icon(onPressed: press, icon: icon, label: label),
       ActionStyle.text => TextButton.icon(onPressed: press, icon: icon, label: label),
     };

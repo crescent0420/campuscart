@@ -23,7 +23,7 @@ void main() {
   testWidgets('V1: a guest sees items with prices and can open one', (tester) async {
     await open(tester);
     expect(find.text('RWF 8,000'), findsOneWidget);
-    await tester.tap(find.text('Desk lamp'));
+    await tester.tap(find.widgetWithText(ListingTile, 'Desk lamp'));
     await settle(tester);
     expect(find.text('Make an offer'), findsOneWidget);
     expect(find.text('New member'), findsOneWidget, reason: 'B12: no invented rating');
@@ -33,7 +33,7 @@ void main() {
     await open(tester);
     await tester.tap(find.text('Books'));
     await settle(tester);
-    await tester.tap(find.text('Filter and sort'));
+    await tester.tap(find.byTooltip('Filter and sort'));
     await settle(tester);
     await tester.tap(find.text('Lowest price'));
     await tester.tap(find.widgetWithText(ChoiceChip, 'Huye'));
@@ -49,13 +49,27 @@ void main() {
     expect((search.minPrice, search.maxPrice), (1000, null));
   });
 
+  testWidgets('P1: on a phone the search opens with a button and closes again', (tester) async {
+    await open(tester);
+    expect(find.byType(TextField), findsNothing);
+    await tap(tester, find.byTooltip('Search'));
+    expect(tester.testTextInput.isVisible, isTrue, reason: 'ready to type');
+    await tester.enterText(find.byType(TextField), 'lamp');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await settle(tester);
+    expect(market.lastSearch!.words, 'lamp');
+    await tap(tester, find.byTooltip('Close the search'));
+    expect(market.lastSearch!.words, isEmpty);
+    expect(find.byType(TextField), findsNothing);
+  });
+
   testWidgets('B3: every item says whether it is new or used', (tester) async {
     await open(tester);
     Finder on(String title, String kind) =>
         find.descendant(of: find.widgetWithText(ListingTile, title), matching: find.widgetWithText(KindLabel, kind));
     expect(on('Desk lamp', 'Used'), findsOneWidget);
     expect(on('City bicycle', 'New'), findsOneWidget);
-    await tap(tester, find.text('Desk lamp'));
+    await tap(tester, find.widgetWithText(ListingTile, 'Desk lamp'));
     expect(find.widgetWithText(KindLabel, 'Used'), findsOneWidget);
     expect(find.text('Used, like new'), findsOneWidget);
   });
@@ -82,7 +96,7 @@ void main() {
     await tap(tester, find.text('Saved'));
     expect(find.byTooltip('Remove from saved'), findsNWidgets(2));
     await tap(tester, find.text('Browse'));
-    expect(find.text('Find what you need on campus'), findsOneWidget);
+    expect(find.text('New and used things, from students at your campus'), findsOneWidget);
   });
 
   testWidgets('an empty search says what to do', (tester) async {

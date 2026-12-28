@@ -9,6 +9,7 @@ test('V1, P1, B3: a guest searches, filters and opens an item', async ({ person 
   ]);
   const guest = await person();
   await guest.open();
+  await guest.tap('Search', { exact: true });
   await guest.type('Search', word);
   await guest.page.keyboard.press('Enter');
   await guest.sees('RWF 4,000');

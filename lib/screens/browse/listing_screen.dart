@@ -59,6 +59,13 @@ class ListingScreen extends StatelessWidget {
   }
 }
 
+/// The photo stands next to the words. On phones it is above them, and the
+/// buttons for buyers are in the footer.
+bool _isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= 760;
+
+/// The item is for sale and this member has no open offer on it yet.
+bool _canOffer(_Page page) => page.listing!.isOnSale && !page.offers.any((offer) => offer.isOpen);
+
 class _ListingPage extends StatelessWidget {
   const _ListingPage({required this.page, required this.listing, required this.reload});
   final _Page page;
@@ -73,12 +80,18 @@ class _ListingPage extends StatelessWidget {
     final isMine = listing.sellerId == session.id;
 
     final details = _Details(page: page, listing: listing, reload: reload);
-    final isWide = MediaQuery.sizeOf(context).width >= 760;
-    final photos = _Photos(listing: listing, isOnSheet: !isWide);
+    final isWide = _isWide(context);
+    final photos = _Photos(listing: listing, isFullWidth: !isWide);
 
     return AppPage(
       title: '',
       width: 1080,
+      isOverPhoto: !isWide,
+      footer: isWide || isMine || !_canOffer(page)
+          ? null
+          : _Footer(
+              child: _BuyerButtons(listing: listing, reload: reload),
+            ),
       actions: [
         if (!isMine)
           IconButton(
@@ -110,40 +123,30 @@ class _ListingPage extends StatelessWidget {
       ],
       child: RefreshIndicator(
         onRefresh: reload,
-        child: LayoutBuilder(
-          builder: (context, space) => SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: isWide
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 6, child: photos),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          flex: 5,
-                          child: Panel(padding: const EdgeInsets.all(24), child: details),
-                        ),
-                      ],
-                    ),
-                  )
-                // On a phone the photo fills the width, and the rest lies on a
-                // white sheet that covers its lower edge.
-                : ColoredBox(
-                    color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: space.maxHeight),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          photos,
-                          Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 32), child: details),
-                        ],
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: isWide
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 6, child: photos),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        flex: 5,
+                        child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 0, 0), child: details),
                       ),
-                    ),
+                    ],
                   ),
-          ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    photos,
+                    Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), child: details),
+                  ],
+                ),
         ),
       ),
     );
@@ -166,9 +169,9 @@ class _ListingPage extends StatelessWidget {
 }
 
 class _Photos extends StatefulWidget {
-  const _Photos({required this.listing, required this.isOnSheet});
+  const _Photos({required this.listing, required this.isFullWidth});
   final Listing listing;
-  final bool isOnSheet;
+  final bool isFullWidth;
 
   @override
   State<_Photos> createState() => _PhotosState();
@@ -196,7 +199,7 @@ class _PhotosState extends State<_Photos> {
           child: AspectRatio(
             aspectRatio: 1,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(widget.isOnSheet ? 0 : 16),
+              borderRadius: BorderRadius.circular(widget.isFullWidth ? 0 : 4),
               child: Stack(
                 children: [
                   Positioned.fill(
@@ -210,28 +213,15 @@ class _PhotosState extends State<_Photos> {
                       ),
                     ),
                   ),
-                  if (widget.isOnSheet)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: -1,
-                      height: 24,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainerLowest,
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
           ),
         ),
         if (paths.length > 1) ...[
-          SizedBox(height: widget.isOnSheet ? 0 : 12),
+          const SizedBox(height: 12),
           Padding(
-            padding: EdgeInsets.fromLTRB(widget.isOnSheet ? 18 : 0, 0, 0, widget.isOnSheet ? 14 : 0),
+            padding: EdgeInsets.only(left: widget.isFullWidth ? 18 : 0),
             child: Row(
               children: [
                 for (final (index, path) in paths.indexed)
@@ -248,10 +238,10 @@ class _PhotosState extends State<_Photos> {
                           height: 56,
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                             border: Border.all(width: 2, color: index == _shown ? colors.primary : Colors.transparent),
                           ),
-                          child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Photo(path)),
+                          child: ClipRRect(borderRadius: BorderRadius.circular(4), child: Photo(path)),
                         ),
                       ),
                     ),
@@ -280,43 +270,45 @@ class _Details extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Heading(listing.title, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 12,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [PriceText(listing.price, isLarge: true), KindLabel(listing.condition)],
-        ),
-        if (listing.priceChanges.isNotEmpty) ...[const SizedBox(height: 10), _PriceHistory(listing.priceChanges)],
-        const SizedBox(height: 20),
-        if (isMine)
-          _SellerPart(listing: listing, offers: page.offers, reload: reload)
-        else
-          _BuyerPart(listing: listing, isMyPurchase: page.isMyPurchase, offers: page.offers, reload: reload),
-        const SizedBox(height: 24),
-        Text(listing.description, style: theme.textTheme.bodyLarge),
-        const SizedBox(height: 20),
-        Panel(
-          isQuiet: true,
-          child: Column(
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            runSpacing: 6,
             children: [
-              _Fact('Condition', listing.condition.fullLabel),
-              _Fact('Known faults', listing.faults.isEmpty ? 'None mentioned' : listing.faults),
-              _Fact('Category', listing.categoryName),
-              _Fact('Campus', listing.campusName),
-              _Fact('Meeting place', listing.meetingPlace),
-              _Fact('Posted', ago(listing.createdAt!)),
+              Heading(listing.title, style: theme.textTheme.headlineLarge),
+              PriceText(listing.price, isLarge: true),
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        KindLabel(listing.condition),
+        if (listing.priceChanges.isNotEmpty) ...[const SizedBox(height: 10), _PriceHistory(listing.priceChanges)],
+        if (isMine) ...[
+          const SizedBox(height: 20),
+          _SellerPart(listing: listing, offers: page.offers, reload: reload),
+        ] else if (_isWide(context) || !_canOffer(page)) ...[
+          const SizedBox(height: 20),
+          _BuyerPart(listing: listing, isMyPurchase: page.isMyPurchase, offers: page.offers, reload: reload),
+        ],
+        const SizedBox(height: 24),
+        Text(listing.description, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 20),
+        Column(
+          children: [
+            _Fact('Condition', listing.condition.fullLabel),
+            _Fact('Known faults', listing.faults.isEmpty ? 'None mentioned' : listing.faults),
+            _Fact('Category', listing.categoryName),
+            _Fact('Campus', listing.campusName),
+            _Fact('Meeting place', listing.meetingPlace),
+            _Fact('Posted', ago(listing.createdAt!)),
+          ],
+        ),
         if (!isMine && listing.seller != null) ...[
           const SizedBox(height: 16),
-          Panel(
-            isQuiet: true,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: MemberLine(listing.seller!),
-          ),
+          MemberLine(listing.seller!),
           const SizedBox(height: 16),
           const Notice(
             icon: Icons.handshake_outlined,
@@ -396,16 +388,6 @@ class _BuyerPart extends StatelessWidget {
     final market = scope.market;
     final open = offers.where((offer) => offer.isOpen).firstOrNull;
 
-    final chat = ActionButton(
-      label: 'Chat with the seller',
-      icon: Icons.chat_bubble_outline,
-      style: ActionStyle.outlined,
-      onPressed: () => withSignIn(context, () async {
-        final id = await market.openConversation(listing.id);
-        if (context.mounted) context.push('/chats/$id');
-      }),
-    );
-
     if (!listing.isOnSale) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -443,24 +425,78 @@ class _BuyerPart extends StatelessWidget {
               await reload();
             },
           ),
+          const SizedBox(height: 10),
+          _ChatButton(listing),
         ] else
-          ActionButton(
-            label: 'Make an offer',
-            icon: Icons.local_offer_outlined,
-            style: ActionStyle.offer,
-            onPressed: () => withSignIn(context, () async {
-              final amount = await askAmount(context, listing.price);
-              if (amount == null) return;
-              await market.makeOffer(listing.id, amount);
-              if (context.mounted) showNote(context, 'Offer sent. The seller has 48 hours to answer.');
-              await reload();
-            }),
-          ),
-        const SizedBox(height: 10),
-        chat,
+          _BuyerButtons(listing: listing, reload: reload),
       ],
     );
   }
+}
+
+/// "Make an offer" and "Chat". On phones they stay at the bottom of the screen.
+class _BuyerButtons extends StatelessWidget {
+  const _BuyerButtons({required this.listing, required this.reload});
+  final Listing listing;
+  final Future<void> Function() reload;
+
+  @override
+  Widget build(BuildContext context) {
+    final offer = ActionButton(
+      label: 'Make an offer',
+      onPressed: () => withSignIn(context, () async {
+        final amount = await askAmount(context, listing.price);
+        if (amount == null || !context.mounted) return;
+        await Scope.read(context).market.makeOffer(listing.id, amount);
+        if (context.mounted) showNote(context, 'Offer sent. The seller has 48 hours to answer.');
+        await reload();
+      }),
+    );
+    // Large letters need the whole width for each button.
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [offer, const SizedBox(height: 10), _ChatButton(listing)],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: offer),
+        const SizedBox(width: 10),
+        Expanded(child: _ChatButton(listing)),
+      ],
+    );
+  }
+}
+
+class _ChatButton extends StatelessWidget {
+  const _ChatButton(this.listing);
+  final Listing listing;
+
+  @override
+  Widget build(BuildContext context) => ActionButton(
+    label: 'Chat with the seller',
+    style: ActionStyle.outlined,
+    onPressed: () => withSignIn(context, () async {
+      final id = await Scope.read(context).market.openConversation(listing.id);
+      if (context.mounted) context.push('/chats/$id');
+    }),
+  );
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    child: SafeArea(
+      top: false,
+      child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: child),
+    ),
+  );
 }
 
 class _SellerPart extends StatelessWidget {
