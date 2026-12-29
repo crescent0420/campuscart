@@ -298,7 +298,8 @@
         "password_changed": {
           "enabled": true,
           "subject": "Your CampusCart password was changed",
-          "content_path": "./supabase/templates/password_changed.html"
+          // Unlike the templates above, this path starts in the supabase folder.
+          "content_path": "./templates/password_changed.html"
         }
       },
     },
@@ -521,7 +522,7 @@
     "production": {
       "project_id": "fhtjwojrvztrfdlngnkn",
       "auth": {
-        "site_url": "https://campuscart-beige.vercel.app",
+        "site_url": "https://campuscart-ur.vercel.app",
         "additional_redirect_urls": [],
         "rate_limit": { "email_sent": 30 },
         "email": { "max_frequency": "1m" }
