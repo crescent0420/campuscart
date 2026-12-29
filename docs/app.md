@@ -33,7 +33,7 @@ New members are never admins. To try the admin pages locally, open the database 
 - Every page has its own address. People can share a link to an item, and the browser's Back button works.
 - A page loads its data again when you come back to it from another page.
 - Photos are made smaller on the phone before they are sent, to save data.
-- Colours follow the light or dark setting of the device.
+- Colours follow the light or dark setting of the device, until somebody uses the sun or moon button at the top. That choice is kept on the device (`lib/core/look.dart`).
 
 ## Packages
 

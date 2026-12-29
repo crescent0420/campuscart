@@ -1,4 +1,5 @@
 import 'package:campuscart/app.dart';
+import 'package:campuscart/core/look.dart';
 import 'package:campuscart/data/inbox.dart';
 import 'package:campuscart/data/market.dart';
 import 'package:campuscart/data/models.dart';
@@ -293,8 +294,8 @@ class FakeSession extends ChangeNotifier implements Session {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-App fakeApp(FakeMarket market, FakeSession session, {String start = '/'}) =>
-    App(market: market, session: session, inbox: Inbox(market, session), start: start);
+App fakeApp(FakeMarket market, FakeSession session, {String start = '/', Look? look}) =>
+    App(market: market, session: session, inbox: Inbox(market, session), look: look ?? Look(), start: start);
 
 /// Opens the app at [start] on a screen of this [size] and waits for the data.
 Future<void> openApp(

@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/look.dart';
 import 'core/theme.dart';
 import 'data/inbox.dart';
 import 'data/market.dart';
@@ -25,11 +26,19 @@ import 'widgets/common.dart';
 import 'widgets/scope.dart';
 
 class App extends StatefulWidget {
-  const App({super.key, required this.market, required this.session, required this.inbox, this.start = '/'});
+  const App({
+    super.key,
+    required this.market,
+    required this.session,
+    required this.inbox,
+    required this.look,
+    this.start = '/',
+  });
 
   final Market market;
   final Session session;
   final Inbox inbox;
+  final Look look;
 
   /// The first page. Tests use this to open a page directly.
   final String start;
@@ -129,12 +138,17 @@ class _AppState extends State<App> {
     market: widget.market,
     session: widget.session,
     inbox: widget.inbox,
-    child: MaterialApp.router(
-      title: 'CampusCart',
-      debugShowCheckedModeBanner: false,
-      theme: appTheme(Brightness.light),
-      darkTheme: appTheme(Brightness.dark),
-      routerConfig: _router,
+    look: widget.look,
+    child: ValueListenableBuilder(
+      valueListenable: widget.look,
+      builder: (_, mode, _) => MaterialApp.router(
+        title: 'CampusCart',
+        debugShowCheckedModeBanner: false,
+        theme: appTheme(Brightness.light),
+        darkTheme: appTheme(Brightness.dark),
+        themeMode: mode,
+        routerConfig: _router,
+      ),
     ),
   );
 }
