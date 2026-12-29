@@ -253,7 +253,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 Padding(
                   padding: EdgeInsets.only(top: isWide ? 0 : 18, bottom: isWide ? 16 : 10),
                   child: Heading(
-                    'New and used things, from students at your campus',
+                    'Find what you need on campus',
                     style: width >= 1100
                         ? text.displayMedium
                         : isWide

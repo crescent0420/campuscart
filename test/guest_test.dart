@@ -96,7 +96,7 @@ void main() {
     await tap(tester, find.text('Saved'));
     expect(find.byTooltip('Remove from saved'), findsNWidgets(2));
     await tap(tester, find.text('Browse'));
-    expect(find.text('New and used things, from students at your campus'), findsOneWidget);
+    expect(find.text('Find what you need on campus'), findsOneWidget);
   });
 
   testWidgets('wide screens have "Sign in" at the right edge, above the search field', (tester) async {
