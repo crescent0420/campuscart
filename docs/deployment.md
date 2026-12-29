@@ -75,6 +75,8 @@ Keep the file and its password safe, and never add them to Git. Phones only acce
 
 To publish a version: on GitHub, Releases, Draft a new release, new tag such as `v1.0.0`, Publish. The signed app is added to the release a few minutes later.
 
+Then, under Actions, open "Android phone" and choose Run workflow. It installs the newest release on two virtual phones, Android 15 and 10, and uses it as a guest. Its pictures are at the bottom of the run's page.
+
 ## Every day
 
 `live.yml` visits the site each morning at about 06:20 in Kigali. It checks that the pages open, guests can browse, private data stays private, and only UR addresses can sign up. The visit also keeps Supabase awake, because [a free project may be paused after 7 days with little use](https://supabase.com/docs/guides/deployment/going-into-prod). GitHub emails you when the check fails.

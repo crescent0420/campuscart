@@ -1,0 +1,55 @@
+# Installs the newest released app on a virtual Android phone and uses it as a
+# guest. Start it by hand after a release: Actions, Android phone, Run workflow.
+name: Android phone
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [tool/try_android.py, .github/workflows/android-phone.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: 15, api: 35 }
+          - { android: 10, api: 29 }
+    name: Android ${{ matrix.android }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the released app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern '*.apk' --output "$RUNNER_TEMP/app.apk"
+      - name: Start a virtual phone
+        env:
+          IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          (yes || true) | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name phone --package "$IMAGE" --device pixel_5
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
+            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Use the app
+        run: python3 tool/try_android.py "$RUNNER_TEMP/app.apk" pictures
+      - name: Show what the phone said
+        if: failure()
+        run: tail -50 "$RUNNER_TEMP/emulator.log"; adb logcat -d | grep -iE "flutter|FATAL|AndroidRuntime" | tail -60 || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: pictures-android-${{ matrix.android }}
+          path: pictures
+          retention-days: 14
