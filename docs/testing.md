@@ -18,7 +18,7 @@ App tests need only Flutter:
 flutter test
 ```
 
-The others need Docker and the Supabase CLI. The browser tests also need Node 22 or later and a config file, see [app.md](app.md).
+The others need Docker and the Supabase CLI. The email test needs [Deno 2](https://deno.com), which Supabase uses for functions. The browser tests also need Node 22 or later and a config file, see [app.md](app.md).
 
 ```
 supabase start
@@ -27,6 +27,7 @@ supabase test db
 bash supabase/tests/concurrency.sh
 node --test supabase/tests/api.test.mjs
 node --test supabase/tests/demo.test.mjs
+node --test supabase/tests/emails.test.mjs
 
 flutter build web --dart-define-from-file=config/local.json
 cd e2e

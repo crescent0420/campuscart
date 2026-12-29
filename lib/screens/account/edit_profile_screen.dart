@@ -20,16 +20,21 @@ class EditProfileScreen extends StatelessWidget {
       width: 480,
       child: Loader(
         load: () => (scope.market.profile(scope.session.id!), scope.market.campuses()).wait,
-        builder: (_, loaded, _) => _ProfileForm(profile: loaded.$1!, campuses: loaded.$2),
+        builder: (_, loaded, _) => _ProfileForm(
+          profile: loaded.$1!,
+          campuses: loaded.$2,
+          wantsUpdates: scope.session.account?.wantsUpdates ?? true,
+        ),
       ),
     );
   }
 }
 
 class _ProfileForm extends StatefulWidget {
-  const _ProfileForm({required this.profile, required this.campuses});
+  const _ProfileForm({required this.profile, required this.campuses, required this.wantsUpdates});
   final Profile profile;
   final List<Choice> campuses;
+  final bool wantsUpdates;
 
   @override
   State<_ProfileForm> createState() => _ProfileFormState();
@@ -39,6 +44,7 @@ class _ProfileFormState extends State<_ProfileForm> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.profile.fullName);
   late String? _campusId = widget.campuses.any((c) => c.id == widget.profile.campusId) ? widget.profile.campusId : null;
+  late bool _wantsUpdates = widget.wantsUpdates;
   NewPhoto? _photo;
 
   /// Reading a photo takes a moment on slow phones. Saving waits for it, or
@@ -67,7 +73,12 @@ class _ProfileFormState extends State<_ProfileForm> {
     final me = session.id!;
     final oldPath = widget.profile.photoPath;
     final path = _photo == null ? oldPath : await market.upload(me, _photo!, bucket: Bucket.profiles);
-    await market.editProfile(me, {'full_name': _name.text.trim(), 'campus_id': _campusId, 'photo_path': path});
+    await market.editProfile(me, {
+      'full_name': _name.text.trim(),
+      'campus_id': _campusId,
+      'photo_path': path,
+      'wants_updates': _wantsUpdates,
+    });
     if (oldPath != null && oldPath != path) {
       // The old photo is not needed any more. If this fails, nothing is lost.
       await market.forgetUploads([oldPath], bucket: Bucket.profiles).catchError((_) {});
@@ -121,6 +132,14 @@ class _ProfileFormState extends State<_ProfileForm> {
               for (final campus in widget.campuses) DropdownMenuItem(value: campus.id, child: Text(campus.name)),
             ],
             onChanged: (id) => _campusId = id,
+          ),
+          const SizedBox(height: 16),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Email me'),
+            subtitle: const Text('About new offers and messages I have not read'),
+            value: _wantsUpdates,
+            onChanged: (value) => setState(() => _wantsUpdates = value),
           ),
           const SizedBox(height: 24),
           ActionButton(label: 'Save profile', onPressed: _isReadingPhoto ? null : _save),
