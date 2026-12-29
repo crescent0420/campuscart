@@ -9,8 +9,8 @@ const wideScreen = 840.0;
 /// The space left and right of a full-width page.
 double pageSide(BuildContext context) => ((MediaQuery.sizeOf(context).width - 1200) / 2).clamp(16.0, 400.0);
 
-/// The name of the app, the [menu] on wide screens, [actions], and "Sign in"
-/// for guests.
+/// The name of the app, the [menu] on wide screens, [actions], the light and
+/// dark switch, and "Sign in" for guests.
 class BrandRow extends StatelessWidget {
   const BrandRow({super.key, this.menu = const [], this.actions = const []});
   final List<Widget> menu;
@@ -36,9 +36,25 @@ class BrandRow extends StatelessWidget {
           ),
         ),
         ...actions,
+        const _LightSwitch(),
         if (!Scope.of(context).session.isSignedIn)
           TextButton(onPressed: () => context.push('/sign-in'), child: const Text('Sign in')),
       ],
+    );
+  }
+}
+
+/// Shows what a tap brings: a sun in dark mode and a moon in light mode.
+class _LightSwitch extends StatelessWidget {
+  const _LightSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      tooltip: isDark ? 'Light mode' : 'Dark mode',
+      icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+      onPressed: () => Scope.read(context).look.choose(isDark ? ThemeMode.light : ThemeMode.dark),
     );
   }
 }
