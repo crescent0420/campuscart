@@ -513,5 +513,19 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // The online project. It uses every setting above, except what is written here.
+  // The email sender and its password are only in the Supabase dashboard.
+  "remotes": {
+    "production": {
+      "project_id": "fhtjwojrvztrfdlngnkn",
+      "auth": {
+        "site_url": "https://campuscart-beige.vercel.app",
+        "additional_redirect_urls": [],
+        "rate_limit": { "email_sent": 30 },
+        "email": { "max_frequency": "1m" }
+      }
+    }
   }
 }

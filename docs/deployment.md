@@ -1,6 +1,6 @@
 # Putting CampusCart online
 
-Status: the files are ready. The accounts and settings below still have to be made.
+Status: the website is at [campuscart-beige.vercel.app](https://campuscart-beige.vercel.app). Steps 1 to 5 below are done. The first admin, the daily check and the Android app are still to do.
 
 | Part | Where | How it gets there | Cost |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Never put Supabase's **secret** key in Vercel, in GitHub or in the app. It ignor
 2. **Database.** In the project: Settings, Integrations, GitHub. Choose this repository, `.` as the folder and `main` as the branch, and turn on "Deploy to production". The tables appear after the next merge. Without this connection, `supabase link` and `supabase db push --remote` on your own computer do the same.
 3. **Emails.** Authentication, Emails, SMTP Settings. Supabase's own sender only writes to the project's team, so students would get nothing. For Gmail: host `smtp.gmail.com`, port `587`, and an [app password](https://support.google.com/accounts/answer/185833), not the normal one.
 4. **Website.** In Vercel, import this repository and add the two variables. `vercel.json` holds everything else.
-5. **Sign-in settings.** Add a block for the online project to `supabase/config.jsonc`, with its id and the address of the website. Supabase then uses the code emails, the 8-character passwords and the check for UR addresses from this file. Do this after step 3: free projects cannot change the email texts without their own sender.
+5. **Sign-in settings.** The `remotes` block at the end of `supabase/config.jsonc` holds the id of the online project and the address of the website. Change it there when the address changes. Supabase then uses the code emails, the 8-character passwords and the check for UR addresses from this file. Merge it after step 3: free projects cannot change the email texts without their own sender.
 6. **First admin.** Sign up on the website. Then run this in Supabase's SQL Editor, with your address:
 
    ```sql
