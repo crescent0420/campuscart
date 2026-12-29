@@ -28,7 +28,8 @@ jobs:
           for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY KEYSTORE; do
             [ -n "${!name}" ] || { echo "::error::$name is missing, see docs/deployment.md"; exit 1; }
           done
-          jq -n '{SUPABASE_URL: env.SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY}' > config/live.json
+          # A value pasted with an empty line after it breaks the build, so spaces go.
+          jq -n 'env | {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY} | map_values(gsub("\\s"; ""))' > config/live.json
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

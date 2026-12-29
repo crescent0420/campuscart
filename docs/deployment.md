@@ -1,6 +1,6 @@
 # Putting CampusCart online
 
-Status: the website is at [campuscart-ur.vercel.app](https://campuscart-ur.vercel.app). Steps 1 to 6 below are done. The daily check, the demo items and the Android app are still to do.
+Status: the website is at [campuscart-ur.vercel.app](https://campuscart-ur.vercel.app). All steps below are done, the demo items are on sale, and the Android app is on the [Releases page](https://github.com/crescent0420/campuscart/releases). The repository is private, so only people with access to it can download the app.
 
 | Part | Where | How it gets there | Cost |
 | --- | --- | --- | --- |
