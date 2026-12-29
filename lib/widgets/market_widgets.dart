@@ -1,9 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/format.dart';
-import '../core/theme.dart';
 import '../data/market.dart';
 import '../data/models.dart';
 import 'common.dart';
@@ -20,38 +21,32 @@ class PriceText extends StatelessWidget {
     alignment: Alignment.centerLeft,
     child: Text(
       money(price),
-      style: TextStyle(
-        color: Theme.of(context).colorScheme.primary,
-        fontSize: isLarge ? 28 : 18,
-        height: 1.3,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.2,
-      ),
+      style: TextStyle(fontSize: isLarge ? 24 : 17, height: 1.3, fontWeight: FontWeight.w600, letterSpacing: -0.3),
     ),
   );
 }
 
-/// Says "New" or "Used". Every item in the app carries it.
+/// Says "New" (black) or "Used" (white). Every item in the app carries it. The
+/// colours stay the same in the dark, because it often lies on a photo.
 class KindLabel extends StatelessWidget {
   const KindLabel(this.condition, {super.key});
   final Condition condition;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: condition.isUsed ? Colors.white : Shades.leaf,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: condition.isUsed ? const Color(0xFFC9CBE0) : Shades.leaf),
+    decoration: ShapeDecoration(
+      color: condition.isUsed ? Colors.white : Colors.black,
+      shape: StadiumBorder(side: BorderSide(color: condition.isUsed ? const Color(0xFFB0B0B0) : Colors.white)),
     ),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
       child: Text(
         condition.kind,
         style: TextStyle(
-          color: condition.isUsed ? Shades.ink : Colors.white,
+          color: condition.isUsed ? Colors.black : Colors.white,
           fontSize: 13,
           height: 1.35,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
     ),
@@ -88,8 +83,8 @@ class Photo extends StatelessWidget {
   }
 }
 
-/// One item on the browse page: a white card with the photo, "New" or "Used",
-/// the title and the price. With [onSave] it also has a bookmark.
+/// One item on the browse page: the photo, and on it "New" or "Used", the
+/// title and the price. With [onSave] it also has a bookmark.
 class ListingTile extends StatelessWidget {
   const ListingTile(this.listing, {super.key, this.isSaved = false, this.onSave});
   final Listing listing;
@@ -97,108 +92,200 @@ class ListingTile extends StatelessWidget {
   final VoidCallback? onSave;
 
   @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(
+        child: MergeSemantics(
+          child: Stack(
+            children: [
+              Positioned.fill(child: Photo(listing.photoPaths.firstOrNull)),
+              Positioned(
+                top: 12,
+                left: 12,
+                right: onSave == null ? 12 : 56,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    KindLabel(listing.condition),
+                    if (listing.shownStatus != ListingStatus.onSale) StatusLabel(listing.shownStatus.label),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Align(alignment: Alignment.bottomLeft, child: _NameAndPrice(listing)),
+              ),
+              Positioned.fill(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(onTap: () => context.push('/listing/${listing.id}')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (onSave != null)
+        Positioned(
+          top: 4,
+          right: 4,
+          child: IconButton(
+            tooltip: isSaved ? 'Remove ${listing.title} from saved' : 'Save ${listing.title}',
+            style: IconButton.styleFrom(
+              fixedSize: const Size.square(40),
+              minimumSize: const Size.square(40),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.padded,
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black,
+            ),
+            icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_outline, size: 20),
+            onPressed: onSave,
+          ),
+        ),
+    ],
+  );
+}
+
+/// The white label on a photo: next to each other when there is room, and
+/// under each other on small photos.
+class _NameAndPrice extends StatelessWidget {
+  const _NameAndPrice(this.listing);
+  final Listing listing;
+
+  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final condition = listing.condition;
-    final card = MergeSemantics(
-      child: InkWell(
-        onTap: () => context.push('/listing/${listing.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(child: Photo(listing.photoPaths.firstOrNull)),
-                  Positioned(top: 10, left: 10, child: KindLabel(condition)),
-                  if (listing.shownStatus != ListingStatus.onSale)
-                    Positioned(bottom: 10, left: 10, child: StatusLabel(listing.shownStatus.label)),
-                ],
-              ),
-            ),
-            Padding(
-              padding: _ListingGrid.wordsPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(listing.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
-                  PriceText(listing.price),
-                  Text(
-                    condition.isUsed ? '${condition.label}, ${listing.campusName}' : listing.campusName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-          ],
+    final title = Text(
+      listing.title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(color: Colors.black, fontSize: 14, height: 1.3, fontWeight: FontWeight.w600),
+    );
+    final price = DecoratedBox(
+      decoration: const ShapeDecoration(color: Colors.black, shape: StadiumBorder()),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        child: Text(
+          money(listing.price),
+          maxLines: 1,
+          style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.3, fontWeight: FontWeight.w600),
         ),
       ),
     );
-
-    return Material(
-      color: colors.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: onSave == null
-          ? card
-          : Stack(
-              children: [
-                Positioned.fill(child: card),
-                Positioned(
-                  top: 2,
-                  right: 2,
-                  child: IconButton(
-                    tooltip: isSaved ? 'Remove ${listing.title} from saved' : 'Save ${listing.title}',
-                    style: IconButton.styleFrom(
-                      fixedSize: const Size.square(36),
-                      minimumSize: const Size.square(36),
-                      padding: EdgeInsets.zero,
-                      tapTargetSize: MaterialTapTargetSize.padded,
-                      backgroundColor: colors.surfaceContainerLowest,
-                      foregroundColor: colors.primary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_outline, size: 20),
-                    onPressed: onSave,
+    return LayoutBuilder(
+      builder: (context, space) {
+        final isRoomy = space.maxWidth >= MediaQuery.textScalerOf(context).scale(230);
+        return DecoratedBox(
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(isRoomy ? 99 : 20)),
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: isRoomy
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(width: 10),
+                      Flexible(child: title),
+                      const SizedBox(width: 12),
+                      price,
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(padding: const EdgeInsets.fromLTRB(9, 1, 9, 4), child: title),
+                      FittedBox(fit: BoxFit.scaleDown, child: price),
+                    ],
                   ),
-                ),
-              ],
-            ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// The columns for [ListingTile]: two on a phone, more on wide screens.
-SliverGridDelegate listingGrid(BuildContext context) =>
-    _ListingGrid(MediaQuery.textScalerOf(context).scale(70) + _ListingGrid.wordsPadding.vertical);
+/// The places for [ListingTile]: the first photo is large, the others stand in
+/// two columns on a phone and up to four on wide screens.
+SliverGridDelegate listingGrid(BuildContext context) => _Gallery(MediaQuery.textScalerOf(context).scale(60) - 60);
 
-class _ListingGrid extends SliverGridDelegate {
-  const _ListingGrid(this.wordsRoom);
-  final double wordsRoom;
+class _Gallery extends SliverGridDelegate {
+  const _Gallery(this.extraRoom);
 
-  static const wordsPadding = EdgeInsets.fromLTRB(12, 10, 12, 12);
+  /// Larger letters need higher photos.
+  final double extraRoom;
 
   @override
   SliverGridLayout getLayout(SliverConstraints constraints) {
-    const gap = 12.0;
-    final columns = (constraints.crossAxisExtent / 240).ceil().clamp(2, 5);
-    final width = (constraints.crossAxisExtent - gap * (columns - 1)) / columns;
-    final height = width * 0.9 + wordsRoom;
-    return SliverGridRegularTileLayout(
-      crossAxisCount: columns,
-      mainAxisStride: height + gap,
-      crossAxisStride: width + gap,
-      childMainAxisExtent: height,
-      childCrossAxisExtent: width,
-      reverseCrossAxis: false,
+    final width = constraints.crossAxisExtent;
+    final columns = width >= 900
+        ? 4
+        : width >= 600
+        ? 3
+        : 2;
+    final column = (width - _GalleryLayout.gap * (columns - 1)) / columns;
+    return _GalleryLayout(columns, column, column * (columns == 2 ? 1.1 : 0.92) + extraRoom);
+  }
+
+  @override
+  bool shouldRelayout(_Gallery old) => old.extraRoom != extraRoom;
+}
+
+class _GalleryLayout extends SliverGridLayout {
+  const _GalleryLayout(this.columns, this.width, this.height);
+  final int columns;
+  final double width;
+  final double height;
+
+  static const gap = 4.0;
+
+  /// The large photo is two columns wide. On a phone it has its own row, and
+  /// on wide screens it is two rows high with small photos next to it.
+  bool get _isPhone => columns == 2;
+  double get _largeWidth => width * 2 + gap;
+  double get _largeHeight => _isPhone ? _largeWidth * 0.76 : height * 2 + gap;
+  int get _beside => _isPhone ? 0 : (columns - 2) * 2;
+  int get _top => 1 + _beside;
+  double get _topHeight => _largeHeight + gap;
+  double get _row => height + gap;
+
+  @override
+  SliverGridGeometry getGeometryForChildIndex(int index) {
+    if (index == 0) {
+      return SliverGridGeometry(
+        scrollOffset: 0,
+        crossAxisOffset: 0,
+        mainAxisExtent: _largeHeight,
+        crossAxisExtent: _largeWidth,
+      );
+    }
+    final isBeside = index < _top;
+    final place = isBeside ? index - 1 : index - _top;
+    final perRow = isBeside ? columns - 2 : columns;
+    return SliverGridGeometry(
+      scrollOffset: (isBeside ? 0 : _topHeight) + (place ~/ perRow) * _row,
+      crossAxisOffset: ((isBeside ? 2 : 0) + place % perRow) * (width + gap),
+      mainAxisExtent: height,
+      crossAxisExtent: width,
     );
   }
 
   @override
-  bool shouldRelayout(_ListingGrid old) => old.wordsRoom != wordsRoom;
+  int getMinChildIndexForScrollOffset(double scrollOffset) =>
+      scrollOffset < _topHeight ? 0 : _top + ((scrollOffset - _topHeight) / _row).floor() * columns;
+
+  @override
+  int getMaxChildIndexForScrollOffset(double scrollOffset) =>
+      _top - 1 + math.max(0, ((scrollOffset - _topHeight) / _row).ceil()) * columns;
+
+  @override
+  double computeMaxScrollOffset(int childCount) {
+    if (childCount == 0) return 0;
+    final rows = math.max(0, ((childCount - _top) / columns).ceil());
+    return _largeHeight + rows * _row;
+  }
 }
 
 /// A listing in one line, for lists of offers, sales and chats.
@@ -221,7 +308,7 @@ class ListingLine extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             child: SizedBox.square(dimension: 72, child: Photo(item?.photoPaths.firstOrNull)),
           ),
           const SizedBox(width: 14),
@@ -265,10 +352,10 @@ class StatusLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
         color: isGood ? colors.primary : colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
         text,
@@ -298,16 +385,12 @@ class Face extends StatelessWidget {
           child: profile.photoPath != null
               ? Photo(profile.photoPath, bucket: Bucket.profiles)
               : ColoredBox(
-                  color: colors.primaryContainer,
+                  color: colors.primary,
                   child: Center(
                     child: Text(
                       profile.fullName.characters.first.toUpperCase(),
                       textScaler: TextScaler.noScaling,
-                      style: TextStyle(
-                        color: colors.onPrimaryContainer,
-                        fontWeight: FontWeight.w800,
-                        fontSize: size * 0.42,
-                      ),
+                      style: TextStyle(color: colors.onPrimary, fontWeight: FontWeight.w600, fontSize: size * 0.42),
                     ),
                   ),
                 ),

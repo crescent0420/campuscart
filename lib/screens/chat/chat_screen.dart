@@ -246,9 +246,7 @@ class _Bubble extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final day = shortDate(message.createdAt);
     final isNewDay = before == null || shortDate(before!.createdAt) != day;
-    final (back, front) = isMine
-        ? (colors.primaryContainer, colors.onPrimaryContainer)
-        : (colors.surfaceContainerLowest, colors.onSurface);
+    final (back, front) = isMine ? (colors.primary, colors.onPrimary) : (colors.surfaceContainer, colors.onSurface);
     return Column(
       crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [

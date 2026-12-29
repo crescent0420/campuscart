@@ -44,4 +44,4 @@ New members are never admins. To try the admin pages locally, open the database 
 | `image_picker` | Choosing photos and making them smaller, made by the Flutter team |
 | `material_ui` | Buttons, forms and menus. The Flutter team moved them out of Flutter into this package |
 
-The font is Figtree, under the SIL Open Font License. It is inside the app, so nothing is loaded from Google.
+The font is Hanken Grotesk, under the SIL Open Font License. It is inside the app, so nothing is loaded from Google.

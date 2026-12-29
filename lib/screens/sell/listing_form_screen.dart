@@ -411,11 +411,18 @@ class _ListingFormState extends State<_ListingForm> {
               SizedBox(
                 height: 104,
                 width: _photos.isEmpty ? null : 104,
-                child: ActionButton(
-                  label: _photos.isEmpty ? 'Add photos' : 'Add more',
-                  icon: _photos.isEmpty ? Icons.add_a_photo_outlined : null,
-                  style: ActionStyle.outlined,
-                  onPressed: _addPhotos,
+                child: OutlinedButtonTheme(
+                  data: OutlinedButtonThemeData(
+                    style: Theme.of(context).outlinedButtonTheme.style!.copyWith(
+                      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                    ),
+                  ),
+                  child: ActionButton(
+                    label: _photos.isEmpty ? 'Add photos' : 'Add more',
+                    icon: _photos.isEmpty ? Icons.add_a_photo_outlined : null,
+                    style: ActionStyle.outlined,
+                    onPressed: _addPhotos,
+                  ),
                 ),
               ),
           ],

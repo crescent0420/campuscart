@@ -1,103 +1,130 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The look: an indigo header, white cards, and amber for the one button that
-/// matters most, "Make an offer".
-abstract final class Shades {
-  static const indigo = Color(0xFF26237A);
-  static const amber = Color(0xFFFFB62E);
-  static const ink = Color(0xFF17183B);
-  static const leaf = Color(0xFF17734A);
-
-  static Color header(BuildContext context) => _isDark(context) ? const Color(0xFF1B1959) : indigo;
-  static Color headerTile(BuildContext context) => _isDark(context) ? const Color(0xFF312E86) : const Color(0xFF3A37A0);
-  static const onHeaderQuiet = Color(0xFFD9D9F5);
-
-  static bool _isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
-}
-
+/// The look: black on white (white on black in the dark), so the photos bring
+/// all the colour.
 ThemeData appTheme(Brightness brightness) {
   final light = brightness == Brightness.light;
-  final colors = ColorScheme.fromSeed(seedColor: Shades.indigo, brightness: brightness).copyWith(
-    primary: light ? Shades.indigo : const Color(0xFFC6C4FF),
-    onPrimary: light ? Colors.white : const Color(0xFF1B1959),
-    primaryContainer: light ? const Color(0xFFE6E6F7) : const Color(0xFF312E86),
-    onPrimaryContainer: light ? Shades.indigo : const Color(0xFFE6E6F7),
-    secondaryContainer: light ? const Color(0xFFE6E6F7) : const Color(0xFF312E86),
-    onSecondaryContainer: light ? Shades.indigo : const Color(0xFFE6E6F7),
-    surface: light ? const Color(0xFFF4F5FB) : const Color(0xFF10112A),
-    onSurface: light ? Shades.ink : const Color(0xFFECECFA),
-    onSurfaceVariant: light ? const Color(0xFF5B5F7A) : const Color(0xFFB4B6D3),
-    surfaceContainerLowest: light ? Colors.white : const Color(0xFF1A1B3A),
-    surfaceContainerLow: light ? Colors.white : const Color(0xFF1A1B3A),
-    surfaceContainer: light ? Colors.white : const Color(0xFF1F2044),
-    surfaceContainerHigh: light ? Colors.white : const Color(0xFF25264E),
-    surfaceContainerHighest: light ? const Color(0xFFE4E6F1) : const Color(0xFF2D2F5A),
-    outline: light ? const Color(0xFF757996) : const Color(0xFF8F92B5),
-    outlineVariant: light ? const Color(0xFFDFE1EF) : const Color(0xFF32345F),
-    error: light ? const Color(0xFFB3261E) : const Color(0xFFFFB4AB),
-    onError: light ? Colors.white : const Color(0xFF690005),
-    surfaceTint: Colors.transparent,
-  );
-  final base = ThemeData(colorScheme: colors, fontFamily: 'Figtree', useMaterial3: true);
+  final ink = light ? Colors.black : Colors.white;
+  final paper = light ? Colors.white : Colors.black;
+  final soft = light ? const Color(0xFFF3F3F3) : const Color(0xFF1C1C1C);
+  final colors =
+      ColorScheme.fromSeed(
+        seedColor: Colors.black,
+        brightness: brightness,
+        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      ).copyWith(
+        primary: ink,
+        onPrimary: paper,
+        primaryContainer: soft,
+        onPrimaryContainer: ink,
+        secondaryContainer: soft,
+        onSecondaryContainer: ink,
+        surface: paper,
+        onSurface: ink,
+        onSurfaceVariant: light ? const Color(0xFF5C5C5C) : const Color(0xFFB8B8B8),
+        surfaceContainerLowest: paper,
+        surfaceContainerLow: light ? Colors.white : const Color(0xFF161616),
+        surfaceContainer: soft,
+        surfaceContainerHigh: light ? Colors.white : const Color(0xFF1C1C1C),
+        surfaceContainerHighest: light ? const Color(0xFFE8E8E8) : const Color(0xFF2B2B2B),
+        outline: light ? const Color(0xFF767676) : const Color(0xFF8F8F8F),
+        outlineVariant: light ? const Color(0xFFDDDDDD) : const Color(0xFF333333),
+        surfaceTint: Colors.transparent,
+      );
+  final base = ThemeData(colorScheme: colors, fontFamily: 'HankenGrotesk', useMaterial3: true);
   final text = base.textTheme;
-  final corners = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
-  OutlineInputBorder field(Color color) => OutlineInputBorder(
+  TextStyle? title(TextStyle? style, double spacing) =>
+      style?.copyWith(fontWeight: FontWeight.w500, letterSpacing: spacing, height: 1.08);
+  const pill = StadiumBorder();
+  OutlineInputBorder field(Color color, [double width = 1]) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(14),
-    borderSide: BorderSide(color: color),
+    borderSide: BorderSide(color: color, width: width),
   );
 
   return base.copyWith(
-    scaffoldBackgroundColor: colors.surface,
+    scaffoldBackgroundColor: paper,
     textTheme: text.copyWith(
-      headlineMedium: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4, height: 1.15),
-      headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.2),
-      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2),
+      displayMedium: title(text.displayMedium, -1.8),
+      displaySmall: title(text.displaySmall, -1.4),
+      headlineLarge: title(text.headlineLarge, -1.2),
+      headlineMedium: title(text.headlineMedium, -1),
+      headlineSmall: title(text.headlineSmall, -0.8),
+      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.4),
       titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0),
       bodyLarge: text.bodyLarge?.copyWith(height: 1.5, letterSpacing: 0),
       bodyMedium: text.bodyMedium?.copyWith(height: 1.45, letterSpacing: 0),
+      labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: colors.surface,
-      foregroundColor: colors.onSurface,
+      backgroundColor: paper,
+      foregroundColor: ink,
       scrolledUnderElevation: 0,
       centerTitle: false,
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size(64, 48), shape: corners),
+      style: FilledButton.styleFrom(minimumSize: const Size(64, 48), shape: pill),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 48),
-        shape: corners,
-        side: BorderSide(color: colors.outline),
+        shape: pill,
+        side: BorderSide(color: ink, width: 1.5),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48), shape: corners),
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48), shape: pill),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         minimumSize: const Size(64, 52),
-        shape: corners,
-        backgroundColor: colors.surfaceContainerLowest,
-        selectedBackgroundColor: colors.primary,
-        selectedForegroundColor: colors.onPrimary,
+        shape: pill,
+        backgroundColor: paper,
+        selectedBackgroundColor: ink,
+        selectedForegroundColor: paper,
         side: BorderSide(color: colors.outline),
         // Locked after an offer, but the choice must stay readable.
         disabledBackgroundColor: colors.surfaceContainerHighest,
         disabledForegroundColor: colors.onSurfaceVariant,
       ),
     ),
+    chipTheme: ChipThemeData(
+      shape: pill,
+      backgroundColor: paper,
+      selectedColor: ink,
+      checkmarkColor: paper,
+      side: BorderSide(color: colors.outlineVariant),
+      labelStyle: text.labelLarge?.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0,
+        color: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.selected) ? paper : ink),
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colors.surfaceContainerLowest,
+      fillColor: paper,
       border: field(colors.outline),
       enabledBorder: field(colors.outline),
+      focusedBorder: field(ink, 2),
       helperMaxLines: 3,
       errorMaxLines: 3,
     ),
     dividerTheme: DividerThemeData(color: colors.outlineVariant, space: 1),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-    navigationBarTheme: NavigationBarThemeData(backgroundColor: colors.surfaceContainerLowest),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: paper,
+      indicatorColor: Colors.transparent,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(color: states.contains(WidgetState.selected) ? ink : colors.onSurfaceVariant),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final isOn = states.contains(WidgetState.selected);
+        return text.labelMedium?.copyWith(
+          fontSize: 12,
+          color: isOn ? ink : colors.onSurfaceVariant,
+          fontWeight: isOn ? FontWeight.w700 : FontWeight.w500,
+        );
+      }),
+    ),
   );
 }

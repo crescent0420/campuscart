@@ -1,11 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/messages.dart';
-import '../../core/theme.dart';
 import '../../data/market.dart';
 import '../../data/models.dart';
 import '../../widgets/brand.dart';
@@ -23,7 +20,11 @@ class BrowseScreen extends StatefulWidget {
 
 class _BrowseScreenState extends State<BrowseScreen> {
   final _words = TextEditingController();
+  final _searchFocus = FocusNode();
   final _scroll = ScrollController();
+
+  /// On phones the search field opens with a button.
+  bool _isSearching = false;
 
   Search _search = const Search();
   List<Choice> _categories = const [];
@@ -85,6 +86,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
   @override
   void dispose() {
     _words.dispose();
+    _searchFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -163,6 +165,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
   Widget build(BuildContext context) {
     final session = Scope.of(context).session;
     final side = pageSide(context);
+    final isWide = MediaQuery.sizeOf(context).width >= wideScreen;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -173,7 +176,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
           SliverToBoxAdapter(child: _header(side)),
           if (session.account?.isSuspended ?? false)
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, 16, side, 0),
+              padding: EdgeInsets.fromLTRB(side, 0, side, 16),
               sliver: const SliverToBoxAdapter(
                 child: Notice(
                   isBad: true,
@@ -182,36 +185,6 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 ),
               ),
             ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(side, 12, side, 0),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Heading(_search.sortBy.label)),
-                      TextButton.icon(
-                        onPressed: _campuses.isEmpty ? null : _openFilters,
-                        icon: const Icon(Icons.tune, size: 20),
-                        label: Text(
-                          _search.filterCount == 0 ? 'Filter and sort' : 'Filter and sort (${_search.filterCount})',
-                        ),
-                      ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      _kindChip('New and used', const {}),
-                      _kindChip('New', const {Condition.isNew}),
-                      _kindChip('Used', Condition.used),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
           if (_error != null)
             SliverToBoxAdapter(
               child: ErrorNote(error: _error!, onRetry: _refresh),
@@ -220,7 +193,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
             SliverToBoxAdapter(child: _nothing())
           else
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, 16, side, 24),
+              padding: EdgeInsets.fromLTRB(isWide ? side : 0, 0, isWide ? side : 0, 24),
               sliver: SliverGrid.builder(
                 gridDelegate: listingGrid(context),
                 itemCount: _found.length,
@@ -248,101 +221,145 @@ class _BrowseScreenState extends State<BrowseScreen> {
     onSelected: (_) => _change(_search.withConditions(conditions)),
   );
 
-  /// The name, the search and the categories. On wide screens the name is in
-  /// the menu above, and the categories stand next to the search.
+  /// The name, what the app is, the search, the categories and the filters. On
+  /// wide screens the name is in the menu above.
   Widget _header(double side) {
-    final theme = Theme.of(context);
+    final text = Theme.of(context).textTheme;
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= wideScreen;
-    final title = Semantics(
-      header: true,
-      child: Text(
-        'Find what you need on campus',
-        style: (width >= 1100 ? theme.textTheme.headlineLarge : theme.textTheme.headlineSmall)?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-          height: 1.15,
-        ),
-      ),
-    );
-    final search = TextField(
-      controller: _words,
-      textInputAction: TextInputAction.search,
-      onSubmitted: (words) => _change(_search.withWords(words)),
-      decoration: InputDecoration(
-        hintText: 'Search for a book, a lamp, a phone...',
-        prefixIcon: const Icon(Icons.search),
-        suffixIcon: ListenableBuilder(
-          listenable: _words,
-          builder: (_, _) => _words.text.isEmpty
-              ? const SizedBox.shrink()
-              : IconButton(
-                  tooltip: 'Clear the search',
-                  icon: const Icon(Icons.close),
-                  onPressed: () {
-                    _words.clear();
-                    _change(_search.withWords(''));
-                  },
-                ),
-        ),
-      ),
-    );
+    final isSearchShown = isWide || _isSearching || _search.words.isNotEmpty;
 
-    return ColoredBox(
-      color: Shades.header(context),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.only(top: isWide ? 20 : 12, bottom: 16),
-          child: width >= 1100
-              ? Padding(
-                  padding: EdgeInsets.symmetric(horizontal: side),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [title, const SizedBox(height: 16), search],
-                        ),
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(side, isWide ? 24 : 8, side, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!isWide)
+                  BrandRow(
+                    actions: [
+                      IconButton(
+                        tooltip: isSearchShown ? 'Close the search' : 'Search',
+                        icon: Icon(isSearchShown ? Icons.close : Icons.search),
+                        onPressed: () => _openSearch(!isSearchShown),
                       ),
-                      const SizedBox(width: 32),
-                      SizedBox(width: math.min(588, 84.0 * (_categories.length + 1)), child: _categoryRow(0)),
                     ],
                   ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: side),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (!isWide) const Padding(padding: EdgeInsets.only(bottom: 10), child: BrandRow()),
-                          title,
-                          const SizedBox(height: 14),
-                          search,
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _categoryRow(side - 8),
-                  ],
+                if (isSearchShown && !isWide) Padding(padding: const EdgeInsets.only(top: 10), child: _searchField()),
+                Padding(
+                  padding: EdgeInsets.only(top: isWide ? 0 : 18, bottom: isWide ? 16 : 10),
+                  child: Heading(
+                    'New and used things, from students at your campus',
+                    style: width >= 1100
+                        ? text.displayMedium
+                        : isWide
+                        ? text.displaySmall
+                        : text.headlineLarge,
+                  ),
                 ),
-        ),
+              ],
+            ),
+          ),
+          if (isWide)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: side),
+              child: Row(
+                children: [
+                  Expanded(child: _categoryRow(0)),
+                  const SizedBox(width: 24),
+                  SizedBox(width: 360, child: _searchField()),
+                ],
+              ),
+            )
+          else
+            _categoryRow(side),
+          Padding(
+            padding: EdgeInsets.fromLTRB(side, isWide ? 12 : 4, side, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    children: [
+                      _kindChip('New and used', const {}),
+                      _kindChip('New', const {Condition.isNew}),
+                      _kindChip('Used', Condition.used),
+                    ],
+                  ),
+                ),
+                _filterButton(isWide),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
+  Widget _filterButton(bool isWide) {
+    final count = _search.filterCount;
+    final label = count == 0 ? 'Filter and sort' : 'Filter and sort ($count)';
+    final press = _campuses.isEmpty ? null : _openFilters;
+    if (isWide) return TextButton.icon(onPressed: press, icon: const Icon(Icons.tune, size: 20), label: Text(label));
+    return IconButton(
+      tooltip: label,
+      onPressed: press,
+      icon: Badge(
+        isLabelVisible: count > 0,
+        label: ExcludeSemantics(child: Text('$count')),
+        child: const Icon(Icons.tune),
+      ),
+    );
+  }
+
+  void _openSearch(bool isOpen) {
+    setState(() => _isSearching = isOpen);
+    if (isOpen) {
+      // Ready to type at once, also for people who use a screen reader.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _searchFocus.requestFocus());
+      return;
+    }
+    _words.clear();
+    if (_search.words.isNotEmpty) _change(_search.withWords(''));
+  }
+
+  Widget _searchField() => TextField(
+    controller: _words,
+    focusNode: _searchFocus,
+    textInputAction: TextInputAction.search,
+    onSubmitted: (words) => _change(_search.withWords(words)),
+    decoration: InputDecoration(
+      hintText: 'Search for a book, a lamp, a phone',
+      prefixIcon: const Icon(Icons.search),
+      suffixIcon: ListenableBuilder(
+        listenable: _words,
+        builder: (_, _) => _words.text.isEmpty
+            ? const SizedBox.shrink()
+            : IconButton(
+                tooltip: 'Clear the search',
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _words.clear();
+                  _change(_search.withWords(''));
+                },
+              ),
+      ),
+    ),
+  );
+
   Widget _categoryRow(double side) => SizedBox(
-    height: 64 + MediaQuery.textScalerOf(context).scale(20),
+    height: 28 + MediaQuery.textScalerOf(context).scale(22),
     child: ListView(
       scrollDirection: Axis.horizontal,
       padding: EdgeInsets.symmetric(horizontal: side),
       children: [
-        _CategoryButton('All', _search.categoryId == null, () => _change(_search.withCategory(null))),
+        _CategoryTab('All', _search.categoryId == null, () => _change(_search.withCategory(null))),
         for (final category in _categories)
-          _CategoryButton(
+          _CategoryTab(
             category.name,
             _search.categoryId == category.id,
             () => _change(_search.withCategory(category.id)),
@@ -375,59 +392,43 @@ class _BrowseScreenState extends State<BrowseScreen> {
   }
 }
 
-class _CategoryButton extends StatelessWidget {
-  const _CategoryButton(this.name, this.isOn, this.onTap);
+class _CategoryTab extends StatelessWidget {
+  const _CategoryTab(this.name, this.isOn, this.onTap);
   final String name;
   final bool isOn;
   final VoidCallback onTap;
 
-  /// Admins can add categories, so one without its own picture is normal.
-  static const _icons = {
-    'All': Icons.apps,
-    'Books': Icons.menu_book_outlined,
-    'Clothing': Icons.checkroom_outlined,
-    'Electronics': Icons.devices_outlined,
-    'Furniture': Icons.chair_outlined,
-    'Kitchen': Icons.soup_kitchen_outlined,
-  };
-
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      button: true,
-      selected: isOn,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: SizedBox(
-          width: MediaQuery.textScalerOf(context).scale(84).clamp(84, 140),
-          child: Column(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: isOn ? Colors.white : Shades.headerTile(context),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(_icons[name] ?? Icons.category_outlined, color: isOn ? Shades.indigo : Colors.white),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: isOn,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 48),
+            padding: const EdgeInsets.only(right: 22),
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(width: 2, color: isOn ? colors.onSurface : Colors.transparent)),
               ),
-              const SizedBox(height: 6),
-              Text(
+              child: Text(
                 name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
+                  color: isOn ? colors.onSurface : colors.onSurfaceVariant,
+                  fontSize: 16,
                   height: 1.3,
                   fontWeight: isOn ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

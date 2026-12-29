@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import '../widgets/scope.dart';
@@ -71,25 +70,22 @@ class _ShellState extends State<Shell> with RouteAware {
       return Scaffold(
         body: Column(
           children: [
-            ColoredBox(
-              color: Shades.header(context),
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: pageSide(context), vertical: 8),
-                  child: BrandRow(
-                    menu: [
-                      for (final (index, (_, _, label)) in _tabs.indexed) ...[
-                        if (index == _sellAt) _MenuItem('Sell', false, () => _open(context, _sellAt)),
-                        _MenuItem(
-                          label,
-                          index == shell.currentIndex,
-                          () => _open(context, index >= _sellAt ? index + 1 : index),
-                          count: label == 'Chats' ? unread : 0,
-                        ),
-                      ],
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: pageSide(context), vertical: 8),
+                child: BrandRow(
+                  menu: [
+                    for (final (index, (_, _, label)) in _tabs.indexed) ...[
+                      if (index == _sellAt) _MenuItem('Sell', false, () => _open(context, _sellAt)),
+                      _MenuItem(
+                        label,
+                        index == shell.currentIndex,
+                        () => _open(context, index >= _sellAt ? index + 1 : index),
+                        count: label == 'Chats' ? unread : 0,
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -102,15 +98,21 @@ class _ShellState extends State<Shell> with RouteAware {
     }
     return Scaffold(
       body: page,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: current,
-        onDestinationSelected: (place) => _open(context, place),
-        destinations: [
-          for (final (index, (outline, filled, label)) in _tabs.indexed) ...[
-            if (index == _sellAt) const NavigationDestination(icon: Icon(Icons.add_circle), label: 'Sell'),
-            NavigationDestination(icon: icon(outline, label), selectedIcon: icon(filled, label), label: label),
+      bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: Theme.of(context).dividerTheme.color!)),
+        ),
+        child: NavigationBar(
+          selectedIndex: current,
+          onDestinationSelected: (place) => _open(context, place),
+          destinations: [
+            for (final (index, (outline, filled, label)) in _tabs.indexed) ...[
+              if (index == _sellAt) const NavigationDestination(icon: Icon(Icons.add_circle), label: 'Sell'),
+              NavigationDestination(icon: icon(outline, label), selectedIcon: icon(filled, label), label: label),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -125,25 +127,22 @@ class _MenuItem extends StatelessWidget {
   final int count;
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      selected: isOn,
-      child: TextButton(
-        style: TextButton.styleFrom(foregroundColor: isOn ? Colors.white : Shades.onHeaderQuiet),
-        onPressed: onTap,
-        child: Badge(
-          isLabelVisible: count > 0,
-          offset: const Offset(14, -8),
-          label: Text('$count', semanticsLabel: '$count unread'),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(width: 3, color: isOn ? Shades.amber : Colors.transparent)),
-            ),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: Semantics(
+        selected: isOn,
+        child: TextButton(
+          style: TextButton.styleFrom(foregroundColor: isOn ? colors.onSurface : colors.onSurfaceVariant),
+          onPressed: onTap,
+          child: Badge(
+            isLabelVisible: count > 0,
+            offset: const Offset(14, -8),
+            label: Text('$count', semanticsLabel: '$count unread'),
             child: Text(label, style: TextStyle(fontSize: 16, fontWeight: isOn ? FontWeight.w700 : FontWeight.w500)),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
