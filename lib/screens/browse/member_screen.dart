@@ -45,6 +45,7 @@ class MemberScreen extends StatelessWidget {
         final theme = Theme.of(context);
         return AppPage(
           title: '',
+          name: profile.fullName,
           width: 960,
           actions: [
             if (me != null && me != id)

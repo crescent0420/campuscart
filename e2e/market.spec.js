@@ -128,7 +128,8 @@ test('S4: a cancelled sale puts the item back, and the buyer sees the reason', a
 
 test('P5: two people chat live, and Back returns to the item', async ({ person }) => {
   const [seller, buyer] = [await newMember('Seller'), await newMember('Buyer')];
-  const id = await newListing(seller, unique('Guitar'));
+  const title = unique('Guitar');
+  const id = await newListing(seller, title);
   const [one, two] = [await person(), await person()];
   await Promise.all([one.signIn(seller, '/chats'), two.signIn(buyer, `/listing/${id}`)]);
   await two.tap('Chat with the seller');
@@ -140,7 +141,19 @@ test('P5: two people chat live, and Back returns to the item', async ({ person }
   await one.tap('Send', { exact: true });
   await two.sees('They: Yes. Library gate at noon?');
 
+  await expect(two.page).toHaveTitle(`${seller.name} - CampusCart`);
   await two.page.goBack();
+  await expect(two.page).toHaveTitle(`${title} - CampusCart`);
   await two.at(`/listing/${id}`);
   await expect(two.button('Chat with the seller')).toBeEnabled();
+});
+
+test('P1: an item opened from a link shows its photo', async ({ person }) => {
+  const id = await newListing(await newMember('Aline'), unique('Desk lamp'));
+  const guest = await person();
+  await guest.open(`/listing/${id}`);
+  // Safari's engine once kept the photo back until something else moved, so
+  // this looks at the drawing itself. An empty box makes a tiny picture file.
+  const clip = { x: 0, y: 60, width: 390, height: 300 };
+  await expect.poll(async () => (await guest.page.screenshot({ clip })).length).toBeGreaterThan(2500);
 });

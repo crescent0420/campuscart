@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,7 +68,10 @@ class _ChatState extends State<_Chat> {
     _listening = [
       _inbox.arrivals.where((message) => message.conversationId == widget.chat.id).listen((message) {
         _add([message]);
-        if (message.senderId != _me) _markRead();
+        if (message.senderId == _me || !mounted) return;
+        _markRead();
+        // Screen readers say the new message without leaving the text field.
+        SemanticsService.sendAnnouncement(View.of(context), message.body, Directionality.of(context));
       }),
       // Messages can be missed while the phone is offline.
       _inbox.connected.listen((_) => _catchUp()),

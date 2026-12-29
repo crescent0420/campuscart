@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 
 import 'app.dart';
 import 'core/config.dart';
+import 'core/last_frame.dart';
 import 'core/look.dart';
 import 'data/inbox.dart';
 import 'data/market.dart';
@@ -15,6 +16,7 @@ import 'data/session.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
+  repeatLastFrame();
   // Every page shows its own address, so people can share a link to an item.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   LicenseRegistry.addLicense(() async* {

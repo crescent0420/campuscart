@@ -6,7 +6,7 @@ Three kinds of tests check CampusCart. All of them run on GitHub for every pull 
 | --- | --- | --- |
 | Backend, in `supabase/tests/` | Every rule and permission in the real database, two people acting at the same moment, and every request in [api.md](api.md) | 1 minute |
 | App, in `test/` | The screens with a fake backend: forms, questions before big steps, error messages | 1 minute |
-| Browser, in `e2e/` | Every user story in a real browser with the real backend, often with two people at once | 2 minutes |
+| Browser, in `e2e/` | Every user story in a real browser with the real backend, often with two people at once. On GitHub once in Chrome's engine and once in Safari's | 2 minutes |
 
 [test-map.md](test-map.md) shows which tests cover each story and rule. A check fails when one has no test.
 
@@ -35,6 +35,8 @@ npm install
 npx playwright install chromium
 npm test
 ```
+
+For Safari's engine, install `webkit` instead of `chromium` and run `E2E_BROWSER=webkit npm test`.
 
 Run `supabase test db` right after a reset. The other tests leave rows behind that it does not expect. All tests refuse to run against anything but a Supabase on your own computer.
 

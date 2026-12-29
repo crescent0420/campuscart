@@ -82,12 +82,20 @@ export async function codeFor(email, subject) {
 
 /** One browser with the app in it. Finds things by what a screen reader hears. */
 class Person {
-  constructor(page) {
+  constructor(page, problems) {
     this.page = page;
+    page.on('pageerror', (error) => {
+      // Leaving a page stops its open requests. Safari's engine reports that as
+      // an error, in these words. At any other moment it is a real one.
+      if (this.isLeaving && /due to access control checks\.$/.test(error.message)) return;
+      problems.push(String(error));
+    });
   }
 
   async open(path = '/') {
+    this.isLeaving = true;
     await this.page.goto(path);
+    this.isLeaving = false;
     // Flutter draws on a canvas, and describes it for screen readers when asked.
     await this.page.locator('flt-semantics-placeholder').evaluate((button) => button.click());
     await expect(this.page.locator('flt-semantics[role], flt-semantics h2, flt-semantics input').first()).toBeAttached();
@@ -150,6 +158,9 @@ class Person {
     await this.type('Password', member.password);
     await this.tap('Sign in');
     await this.at(next);
+    // Safari's engine gives up when a test opens the next address while Flutter
+    // is still writing this one into the history.
+    await this.frames();
   }
 
   at(path) {
@@ -175,8 +186,7 @@ export const test = base.extend({
       const context = await browser.newContext({ ...testInfo.project.use, ...options });
       contexts.push(context);
       const page = await context.newPage();
-      page.on('pageerror', (error) => problems.push(String(error)));
-      return new Person(page);
+      return new Person(page, problems);
     });
     if (testInfo.status !== testInfo.expectedStatus) {
       for (const [index, context] of contexts.entries()) {
