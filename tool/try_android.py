@@ -22,6 +22,19 @@ def adb(*command, text=True):
     return subprocess.run(['adb', *command], check=True, capture_output=True, text=text, timeout=180).stdout
 
 
+def ask(*command):
+    """For commands that change nothing. The line to a virtual phone sometimes
+    drops for a moment (adb then ends with 255), so this asks again."""
+    for _ in range(5):
+        try:
+            return adb(*command)
+        except subprocess.CalledProcessError as error:
+            print(f'{command} ended with {error.returncode}: {error.stderr.strip()[-300:]}', flush=True)
+            time.sleep(2)
+            adb('wait-for-device')
+    sys.exit('The phone no longer answers.')
+
+
 def on_screen():
     """Everything a screen reader would find: its words and where it is."""
     try:
@@ -70,6 +83,14 @@ step('the app installs')
 adb('logcat', '-c')
 adb('shell', 'am', 'start', '-W', '-n', f'{APP}/.MainActivity')
 wait_for('Find what you need on campus', 120)
+# A phone that has just started may not be on the internet yet. The app then
+# says so, and a person would press "Try again".
+for _ in range(12):
+    if not any('This page did not load' in words for words, _ in on_screen()):
+        break
+    print('the phone is not online yet, trying again', flush=True)
+    tap('Try again')
+    time.sleep(10)
 wait_for('RWF')
 picture('1-browse')
 step('it opens and shows items from the live site')
@@ -88,7 +109,7 @@ wait_for('Forgot password')
 picture('3-sign-in')
 step('selling asks a guest to sign in')
 
-crashes = [line for line in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in line or f'ANR in {APP}' in line]
-if crashes or not adb('shell', 'pidof', APP).strip():
+crashes = [line for line in ask('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in line or f'ANR in {APP}' in line]
+if crashes or not ask('shell', 'pidof', APP).strip():
     sys.exit(f'The app stopped: {crashes}')
 step('the app never stopped')
