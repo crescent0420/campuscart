@@ -11,18 +11,28 @@ List<T> _list<T>(Object? value, T Function(Json) read) => [
 
 /// The signed-in member. Only they can see their role and suspension.
 class Account {
-  const Account({required this.id, required this.fullName, required this.role, this.suspendedAt});
+  const Account({
+    required this.id,
+    required this.fullName,
+    required this.role,
+    this.suspendedAt,
+    this.wantsUpdates = true,
+  });
 
   Account.fromJson(Json json)
     : id = json['id'],
       fullName = json['full_name'],
       role = json['role'],
-      suspendedAt = _time(json['suspended_at']);
+      suspendedAt = _time(json['suspended_at']),
+      wantsUpdates = json['wants_updates'] ?? true;
 
   final String id;
   final String fullName;
   final String role;
   final DateTime? suspendedAt;
+
+  /// Emails about new offers and unread messages.
+  final bool wantsUpdates;
 
   bool get isAdmin => role == 'admin' && suspendedAt == null;
   bool get isSuspended => suspendedAt != null;

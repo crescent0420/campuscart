@@ -160,7 +160,7 @@ Send `Prefer: return=representation` with a `PATCH`, and check that one row come
 
 | Request | Who | Fields | Stories |
 | --- | --- | --- | --- |
-| `PATCH /rest/v1/profiles?id=eq.{my_id}` | Member | `full_name`, `photo_path`, `campus_id` | U2 |
+| `PATCH /rest/v1/profiles?id=eq.{my_id}` | Member | `full_name`, `photo_path`, `campus_id`, `wants_updates` (emails on or off) | U2 |
 | `PATCH /rest/v1/listings?id=eq.{listing_id}` | Seller | `title`, `description`, `faults`, `category_id`, `condition`, `price_rwf`, `campus_id`, `meeting_place` | S2 |
 | `POST /rest/v1/saved_listings` | Member | `member_id`, `listing_id` | P2 |
 | `DELETE /rest/v1/saved_listings?listing_id=eq.{listing_id}` | Member | | P2 |
@@ -179,7 +179,7 @@ Member actions, except `mark_conversation_read` and `my_account`, can also answe
 
 | Action | Who | Fields | Answer | Can be refused with | Stories |
 | --- | --- | --- | --- | --- | --- |
-| `my_account` | Member | | `id`, `full_name`, `role`, `suspended_at` | | U1 |
+| `my_account` | Member | | `id`, `full_name`, `role`, `suspended_at`, `wants_updates` | | U1 |
 | `create_listing` | Member | `title`, `description`, `category_id`, `condition`, `price_rwf`, `campus_id`, `meeting_place`, `photo_paths`, `faults?` | New id | `TOO_MANY_LISTINGS`, `PHOTO_COUNT`, `PHOTO_NOT_YOURS`, `PHOTO_NOT_UPLOADED`, `PHOTO_USED_TWICE`, `CATEGORY_NOT_AVAILABLE`, `CAMPUS_NOT_AVAILABLE` | S1 |
 | `set_listing_photos` | Seller | `listing_id`, `photo_paths` | | `LISTING_NOT_FOUND`, `LISTING_LOCKED`, `PHOTO_COUNT`, `PHOTO_NOT_YOURS`, `PHOTO_NOT_UPLOADED`, `PHOTO_USED_TWICE` | S2 |
 | `hide_listing` | Seller | `listing_id` | | `LISTING_NOT_FOUND`, `STATUS_NOT_ALLOWED` | S2 |

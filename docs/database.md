@@ -12,6 +12,8 @@ PostgreSQL 17 on Supabase. The app talks to the database directly, so the databa
 | `supabase/migrations/…_permissions.sql` | Who can see and change what |
 | `supabase/migrations/…_backend.sql` | Photo storage, live chat, the sign-up check, scheduled work, and the admin's member list and figures |
 | `supabase/migrations/…_sale_chat.sql` | Lets the two people in a sale open their chat |
+| `supabase/migrations/…_emails.sql` | Decides who gets an email about an offer or a message, and when |
+| `supabase/functions/send-emails/` | Writes and sends those emails. The only code of ours that runs outside the database and the app |
 | `supabase/tests/` | Tests for all of it |
 
 Migrations run once, in order. After this step is merged, change the database with a new migration file, never by editing an old one.
@@ -30,7 +32,7 @@ Helpers live in a `private` schema that the Supabase API does not serve.
 | Table | Visitor | Member | Admin |
 | --- | --- | --- | --- |
 | campuses, categories | read | read | read, add, edit, switch off |
-| profiles | read name, photo, campus, totals | same, and edit their own name, photo, campus | same as member |
+| profiles | read name, photo, campus, totals | same, and edit their own name, photo, campus, and emails on or off | same as member |
 | listings | read items on sale | also their own, and items they offered on or chatted about. Edit their own | read all |
 | listing_photos, price_changes | read if they can read the listing | same | same |
 | saved_listings, blocks | | their own: read, add, delete | same as member |
@@ -72,6 +74,7 @@ A refused action returns a short code, such as `LISTING_NOT_ON_SALE`, and a plai
 | B14, B15 | `is_blocked` and `is_active_member`, checked in the actions and the listing permissions |
 | B16 | `keep_history` triggers |
 | B17 | Every time is a `timestamptz`, stored in UTC |
+| B18 | `email_about_offer` and `email_about_message` triggers put emails in `private.emails`; `take_emails` drops those nobody needs any more |
 
 `private.run_upkeep()` expires old listings and offers and completes sales after 3 days. If it runs late no rule breaks, because the actions check the times too.
 
@@ -93,6 +96,7 @@ supabase test db                     # rules and permissions
 bash supabase/tests/concurrency.sh   # two actions at the same moment
 supabase start                       # start the web API too
 node --test supabase/tests/api.test.mjs   # every request in api.md
+node --test supabase/tests/emails.test.mjs   # the emails, needs Deno 2
 supabase db reset                    # start again from empty; do this before testing the rules again
 ```
 
@@ -106,6 +110,8 @@ The API test needs Node 22 or later. On Windows, run the third command in Git Ba
 | --- | --- | --- |
 | `campuscart-upkeep` | every 5 minutes | `private.run_upkeep()` |
 | `campuscart-cron-log` | every day | Deletes run records older than 7 days |
+| `campuscart-emails` | every minute | `private.wake_email_sender()` calls the `send-emails` function when an email is due |
+| `campuscart-old-emails` | every day | Deletes records of emails older than 30 days |
 
 ## Settings outside the database
 
