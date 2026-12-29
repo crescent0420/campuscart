@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/words.dart';
 import 'models.dart';
 
 enum SortBy {
@@ -10,8 +11,9 @@ enum SortBy {
   cheapest('Lowest price'),
   dearest('Highest price');
 
-  const SortBy(this.label);
-  final String label;
+  const SortBy(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// What the buyer is looking for on the browse page.

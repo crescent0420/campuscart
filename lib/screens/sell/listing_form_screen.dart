@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/photo_picker.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 const maxPhotos = 5;
 
@@ -23,7 +24,7 @@ class ListingFormScreen extends StatelessWidget {
     final Scope(:market, :session) = Scope.read(context);
     final me = session.id!;
     return AppPage(
-      title: id == null ? 'Sell something' : 'Edit listing',
+      title: id == null ? tr('Sell something') : tr('Edit listing'),
       width: 600,
       child: Loader(
         load: () async {
@@ -44,10 +45,10 @@ class ListingFormScreen extends StatelessWidget {
         },
         builder: (_, loaded, _) {
           if (id != null && loaded.listing?.sellerId != me) {
-            return const EmptyNote(
+            return EmptyNote(
               icon: Icons.edit_off_outlined,
-              title: 'You cannot edit this',
-              text: 'This listing does not exist or is not yours.',
+              title: tr('You cannot edit this'),
+              text: tr('This listing does not exist or is not yours.'),
             );
           }
           return _ListingForm(
@@ -135,11 +136,11 @@ class _ListingFormState extends State<_ListingForm> {
     setState(() => _problem = null);
     final isValid = _form.currentState!.validate();
     if (_photos.isEmpty) {
-      setState(() => _problem = 'Add at least one photo.');
+      setState(() => _problem = tr('Add at least one photo.'));
       return;
     }
     if (!isValid) {
-      setState(() => _problem = 'Check the fields marked above.');
+      setState(() => _problem = tr('Check the fields marked above.'));
       return;
     }
     try {
@@ -171,7 +172,7 @@ class _ListingFormState extends State<_ListingForm> {
     if (old == null) {
       final id = await market.createListing(draft, paths);
       if (!mounted) return;
-      showNote(context, 'Your item is on sale for 60 days');
+      showNote(context, tr('Your item is on sale for 60 days'));
       context.pushReplacement('/listing/$id');
       return;
     }
@@ -194,15 +195,15 @@ class _ListingFormState extends State<_ListingForm> {
       await market.forgetUploads(unused).catchError((_) {});
     }
     if (!mounted) return;
-    showNote(context, 'Changes saved');
+    showNote(context, tr('Changes saved'));
     context.canPop() ? context.pop() : context.go('/listing/${old.id}');
   }
 
   @override
   Widget build(BuildContext context) {
     final isLocked = widget.hasOffers;
-    String? length(String? value, int least, String what) =>
-        (value ?? '').trim().length < least ? 'Write at least $least characters for the $what.' : null;
+    String? length(String? value, int least) =>
+        (value ?? '').trim().length < least ? tr('Write at least {0} characters.', [least]) : null;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
@@ -215,8 +216,8 @@ class _ListingFormState extends State<_ListingForm> {
             _photoRow(),
             const SizedBox(height: 24),
             if (isLocked) ...[
-              const Notice(
-                text: 'Someone already made an offer, so the title, category and condition are fixed.',
+              Notice(
+                text: tr('Someone already made an offer, so the title, category and condition are fixed.'),
                 icon: Icons.lock_outline,
               ),
               const SizedBox(height: 16),
@@ -226,20 +227,20 @@ class _ListingFormState extends State<_ListingForm> {
               enabled: !isLocked,
               maxLength: 80,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'What are you selling?',
-                hintText: 'Calculus textbook, 8th edition',
+              decoration: InputDecoration(
+                labelText: tr('What are you selling?'),
+                hintText: tr('Calculus textbook, 8th edition'),
               ),
-              validator: (value) => length(value, 3, 'title'),
+              validator: (value) => length(value, 3),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _categoryId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: [for (final c in widget.categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
+              decoration: InputDecoration(labelText: tr('Category')),
+              items: [for (final c in widget.categories) DropdownMenuItem(value: c.id, child: Text(c.label))],
               onChanged: isLocked ? null : (id) => _categoryId = id,
-              validator: (id) => id == null ? 'Choose a category.' : null,
+              validator: (id) => id == null ? tr('Choose a category.') : null,
             ),
             const SizedBox(height: 20),
             _newOrUsed(isLocked),
@@ -248,10 +249,10 @@ class _ListingFormState extends State<_ListingForm> {
               DropdownButtonFormField<Condition>(
                 initialValue: _wear,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Condition'),
+                decoration: InputDecoration(labelText: tr('Condition')),
                 items: [for (final c in Condition.used) DropdownMenuItem(value: c, child: Text(c.label))],
                 onChanged: isLocked ? null : (condition) => _wear = condition,
-                validator: (condition) => condition == null ? 'Choose the condition.' : null,
+                validator: (condition) => condition == null ? tr('Choose the condition.') : null,
               ),
             ],
             const SizedBox(height: 20),
@@ -259,10 +260,10 @@ class _ListingFormState extends State<_ListingForm> {
               controller: _price,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
-              decoration: const InputDecoration(
-                labelText: 'Price',
+              decoration: InputDecoration(
+                labelText: tr('Price'),
                 prefixText: 'RWF ',
-                helperText: 'You can raise or lower it later. Buyers can offer more or less, and you choose.',
+                helperText: tr('You can raise or lower it later. Buyers can offer more or less, and you choose.'),
               ),
               validator: checkAmount,
             ),
@@ -273,8 +274,8 @@ class _ListingFormState extends State<_ListingForm> {
               minLines: 4,
               maxLines: 10,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Description', alignLabelWithHint: true),
-              validator: (value) => length(value, 10, 'description'),
+              decoration: InputDecoration(labelText: tr('Description'), alignLabelWithHint: true),
+              validator: (value) => length(value, 10),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -283,26 +284,26 @@ class _ListingFormState extends State<_ListingForm> {
               minLines: 1,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Known faults (optional)',
-                helperText: 'Honest listings get better ratings.',
+              decoration: InputDecoration(
+                labelText: tr('Known faults (optional)'),
+                helperText: tr('Honest listings get better ratings.'),
               ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _campusId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Campus'),
-              items: [for (final c in widget.campuses) DropdownMenuItem(value: c.id, child: Text(c.name))],
+              decoration: InputDecoration(labelText: tr('Campus')),
+              items: [for (final c in widget.campuses) DropdownMenuItem(value: c.id, child: Text(c.label))],
               onChanged: (id) => _campusId = id,
-              validator: (id) => id == null ? 'Choose a campus.' : null,
+              validator: (id) => id == null ? tr('Choose a campus.') : null,
             ),
             const SizedBox(height: 20),
             TextFormField(
               controller: _place,
               maxLength: 120,
-              decoration: const InputDecoration(labelText: 'Meeting place', hintText: 'Main library entrance'),
-              validator: (value) => length(value, 2, 'meeting place'),
+              decoration: InputDecoration(labelText: tr('Meeting place'), hintText: tr('Main library entrance')),
+              validator: (value) => length(value, 2),
             ),
             const SizedBox(height: 12),
             if (_problem != null) ...[
@@ -310,7 +311,7 @@ class _ListingFormState extends State<_ListingForm> {
               const SizedBox(height: 16),
             ],
             ActionButton(
-              label: _old == null ? 'Put on sale' : 'Save changes',
+              label: _old == null ? tr('Put on sale') : tr('Save changes'),
               onPressed: _isReadingPhotos ? null : _submit,
             ),
           ],
@@ -321,19 +322,19 @@ class _ListingFormState extends State<_ListingForm> {
 
   Widget _newOrUsed(bool isLocked) => FormField<bool>(
     initialValue: _isUsed,
-    validator: (isUsed) => isUsed == null ? 'Choose New or Used.' : null,
+    validator: (isUsed) => isUsed == null ? tr('Choose New or Used.') : null,
     builder: (field) {
       final theme = Theme.of(context);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Is it new or used?', style: theme.textTheme.titleMedium),
+          Text(tr('Is it new or used?'), style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           SegmentedButton<bool>(
             emptySelectionAllowed: true,
-            segments: const [
-              ButtonSegment(value: false, label: Text('New')),
-              ButtonSegment(value: true, label: Text('Used')),
+            segments: [
+              ButtonSegment(value: false, label: Text(tr('New'))),
+              ButtonSegment(value: true, label: Text(tr('Used'))),
             ],
             selected: {?_isUsed},
             onSelectionChanged: isLocked
@@ -347,7 +348,7 @@ class _ListingFormState extends State<_ListingForm> {
           ),
           const SizedBox(height: 6),
           Text(
-            field.errorText ?? 'New means never used. If you used it even once, choose Used.',
+            field.errorText ?? tr('New means never used. If you used it even once, choose Used.'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: field.hasError ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
             ),
@@ -362,9 +363,9 @@ class _ListingFormState extends State<_ListingForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Photos', style: theme.textTheme.titleMedium),
+        Text(tr('Photos'), style: theme.textTheme.titleMedium),
         Text(
-          'Up to $maxPhotos. The first one is the cover.',
+          tr('Up to {0}. The first one is the cover.', [maxPhotos]),
           style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
@@ -381,15 +382,19 @@ class _ListingFormState extends State<_ListingForm> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: photo.photo != null
-                            ? Image.memory(photo.photo!.bytes, fit: BoxFit.cover, semanticLabel: 'Photo ${index + 1}')
-                            : Photo(photo.path, label: 'Photo ${index + 1}'),
+                            ? Image.memory(
+                                photo.photo!.bytes,
+                                fit: BoxFit.cover,
+                                semanticLabel: tr('Photo {0}', [index + 1]),
+                              )
+                            : Photo(photo.path, label: tr('Photo {0}', [index + 1])),
                       ),
                     ),
                     Positioned(
                       right: 0,
                       top: 0,
                       child: IconButton.filledTonal(
-                        tooltip: 'Remove photo ${index + 1}',
+                        tooltip: tr('Remove photo {0}', [index + 1]),
                         icon: const Icon(Icons.close, size: 18),
                         onPressed: () => setState(() => _photos.removeAt(index)),
                       ),
@@ -399,7 +404,7 @@ class _ListingFormState extends State<_ListingForm> {
                         left: 0,
                         bottom: 0,
                         child: IconButton.filledTonal(
-                          tooltip: 'Make photo ${index + 1} the cover',
+                          tooltip: tr('Make photo {0} the cover', [index + 1]),
                           icon: const Icon(Icons.vertical_align_top, size: 18),
                           onPressed: () => setState(() => _photos.insert(0, _photos.removeAt(index))),
                         ),
@@ -418,7 +423,7 @@ class _ListingFormState extends State<_ListingForm> {
                     ),
                   ),
                   child: ActionButton(
-                    label: _photos.isEmpty ? 'Add photos' : 'Add more',
+                    label: _photos.isEmpty ? tr('Add photos') : tr('Add more'),
                     icon: _photos.isEmpty ? Icons.add_a_photo_outlined : null,
                     style: ActionStyle.outlined,
                     onPressed: _addPhotos,
@@ -435,7 +440,7 @@ class _ListingFormState extends State<_ListingForm> {
 /// Rule B3 for prices, also used for offers.
 String? checkAmount(String? value) {
   final amount = int.tryParse(value ?? '');
-  if (amount == null) return 'Write an amount in francs.';
-  if (amount < 100 || amount > 5000000) return 'Choose between ${money(100)} and ${money(5000000)}.';
+  if (amount == null) return tr('Write an amount in francs.');
+  if (amount < 100 || amount > 5000000) return tr('Choose between {0} and {1}.', [money(100), money(5000000)]);
   return null;
 }

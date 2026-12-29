@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// The seller's items, grouped so that what needs an answer comes first.
 class MyListingsScreen extends StatelessWidget {
@@ -24,16 +25,16 @@ class MyListingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final Scope(:market, :session) = Scope.read(context);
     return AppPage(
-      title: 'My listings',
+      title: tr('My listings'),
       child: Loader(
         load: () => market.myListings(session.id!),
         builder: (context, listings, reload) {
           if (listings.isEmpty) {
             return EmptyNote(
               icon: Icons.sell_outlined,
-              title: 'You sell nothing yet',
-              text: 'It takes a photo, a price and a meeting place.',
-              action: FilledButton(onPressed: () => context.push('/sell'), child: const Text('Sell something')),
+              title: tr('You sell nothing yet'),
+              text: tr('It takes a photo, a price and a meeting place.'),
+              action: FilledButton(onPressed: () => context.push('/sell'), child: Text(tr('Sell something'))),
             );
           }
           return RefreshIndicator(
@@ -46,7 +47,10 @@ class MyListingsScreen extends StatelessWidget {
                       when group.isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.only(top: 16, bottom: 10),
-                      child: Text('${status.label} (${group.length})', style: Theme.of(context).textTheme.titleMedium),
+                      child: Text(
+                        tr('{0} ({1})', [status.label, group.length]),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                     for (final item in group)
                       Padding(
@@ -56,9 +60,12 @@ class MyListingsScreen extends StatelessWidget {
                           child: ListingLine(
                             listing: item,
                             below: item.openOffers > 0
-                                ? StatusLabel('${count(item.openOffers, 'offer')} to answer', isGood: true)
+                                ? StatusLabel(
+                                    count(item.openOffers, '{0} offer to answer', '{0} offers to answer'),
+                                    isGood: true,
+                                  )
                                 : status == ListingStatus.onSale
-                                ? Text('${timeLeft(item.expiresAt!)} left')
+                                ? Text(tr('{0} left', [timeLeft(item.expiresAt!)]))
                                 : null,
                           ),
                         ),

@@ -4,6 +4,7 @@ import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// What admins did, and why. Nobody can change or delete it (B16).
 class LogTab extends StatelessWidget {
@@ -13,10 +14,10 @@ class LogTab extends StatelessWidget {
   Widget build(BuildContext context) => Loader<List<AdminAction>>(
     load: Scope.read(context).market.adminLog,
     builder: (_, actions, reload) => actions.isEmpty
-        ? const EmptyNote(
+        ? EmptyNote(
             icon: Icons.history,
-            title: 'Nothing in the log yet',
-            text: 'Each admin action appears here with its reason.',
+            title: tr('Nothing in the log yet'),
+            text: tr('Each admin action appears here with its reason.'),
           )
         : RefreshIndicator(
             onRefresh: reload,

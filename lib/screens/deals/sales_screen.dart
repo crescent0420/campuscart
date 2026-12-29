@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// Sales and purchases: the handover, the confirmation and the ratings.
 class SalesScreen extends StatelessWidget {
@@ -17,14 +18,14 @@ class SalesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final Scope(:market, :session) = Scope.read(context);
     return AppPage(
-      title: 'Sales and purchases',
+      title: tr('Sales and purchases'),
       child: Loader(
         load: () => market.mySales(session.id!),
         builder: (context, sales, reload) => sales.isEmpty
-            ? const EmptyNote(
+            ? EmptyNote(
                 icon: Icons.handshake_outlined,
-                title: 'No sales or purchases yet',
-                text: 'They appear here as soon as a seller accepts an offer.',
+                title: tr('No sales or purchases yet'),
+                text: tr('They appear here as soon as a seller accepts an offer.'),
               )
             : RefreshIndicator(
                 onRefresh: reload,
@@ -51,17 +52,19 @@ class _SaleBlock extends StatelessWidget {
 
   String get _state {
     final name = _other.fullName;
-    if (sale.isCompleted) return 'Complete since ${shortDate(sale.completedAt!)}';
-    if (!sale.isReserved) return 'Cancelled: ${sale.cancelReason}';
+    if (sale.isCompleted) return tr('Complete since {0}', [shortDate(sale.completedAt!)]);
+    if (!sale.isReserved) return tr('Cancelled: {0}', [sale.cancelReason ?? '']);
     if (sale.handedOverAt == null) {
       final place = sale.listing?.meetingPlace ?? '';
       return _amSeller
-          ? 'Reserved for $name. Meet, then mark it as handed over.'
-          : 'Reserved for you. Meet $name${place.isEmpty ? '' : ' at: $place'}.';
+          ? tr('Reserved for {0}. Meet, then mark it as handed over.', [name])
+          : place.isEmpty
+          ? tr('Reserved for you. Meet {0}.', [name])
+          : tr('Reserved for you. Meet {0} at: {1}.', [name, place]);
     }
     return _amSeller
-        ? 'Handed over. Waiting for $name to confirm. It completes by itself after 3 days.'
-        : '$name says you have it. Confirm, or report a problem within 3 days.';
+        ? tr('Handed over. Waiting for {0} to confirm. It completes by itself after 3 days.', [name])
+        : tr('{0} says you have it. Confirm, or report a problem within 3 days.', [name]);
   }
 
   @override
@@ -74,21 +77,21 @@ class _SaleBlock extends StatelessWidget {
     }
 
     final report = ActionButton(
-      label: 'Report a problem',
+      label: tr('Report a problem'),
       style: ActionStyle.text,
-      onPressed: () => showReportSheet(context, about: 'sale', id: sale.id, what: 'this sale'),
+      onPressed: () => showReportSheet(context, about: 'sale', id: sale.id, what: tr('this sale')),
     );
     final cancel = ActionButton(
-      label: _amSeller ? 'Cancel sale' : 'Cancel purchase',
+      label: _amSeller ? tr('Cancel sale') : tr('Cancel purchase'),
       style: ActionStyle.text,
       onPressed: () async {
         final reason = await askReason(
           context,
-          title: 'Cancel this ${_amSeller ? 'sale' : 'purchase'}?',
-          text: 'The item goes back on sale. ${_other.fullName} sees your reason.',
-          yes: 'Cancel it',
+          title: _amSeller ? tr('Cancel this sale?') : tr('Cancel this purchase?'),
+          text: tr('The item goes back on sale. {0} sees your reason.', [_other.fullName]),
+          yes: tr('Cancel it'),
         );
-        if (reason != null) await then(market.cancelSale(sale.id, reason), 'Cancelled');
+        if (reason != null) await then(market.cancelSale(sale.id, reason), tr('Cancelled'));
       },
     );
 
@@ -99,7 +102,9 @@ class _SaleBlock extends StatelessWidget {
           ListingLine(
             listing: sale.listing,
             price: sale.price,
-            below: Text(_amSeller ? 'You sell to ${_other.fullName}' : 'You buy from ${_other.fullName}'),
+            below: Text(
+              _amSeller ? tr('You sell to {0}', [_other.fullName]) : tr('You buy from {0}', [_other.fullName]),
+            ),
           ),
           const SizedBox(height: 12),
           Text(_state, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -110,27 +115,30 @@ class _SaleBlock extends StatelessWidget {
             children: [
               if (sale.isReserved && _amSeller && sale.handedOverAt == null)
                 ActionButton(
-                  label: 'I handed it over',
-                  onPressed: () => then(market.markHandedOver(sale.id), '${_other.fullName} can now confirm'),
+                  label: tr('I handed it over'),
+                  onPressed: () => then(market.markHandedOver(sale.id), tr('{0} can now confirm', [_other.fullName])),
                 ),
               if (sale.isReserved && !_amSeller)
                 ActionButton(
-                  label: 'I received it',
+                  label: tr('I received it'),
                   onPressed: () async {
                     final isSure = await confirm(
                       context,
-                      title: 'You have the item?',
-                      text: 'This completes the purchase. Confirm only when you have checked the item.',
-                      yes: 'I received it',
+                      title: tr('You have the item?'),
+                      text: tr('This completes the purchase. Confirm only when you have checked the item.'),
+                      yes: tr('I received it'),
                     );
                     if (isSure) {
-                      await then(market.confirmReceived(sale.id), 'Purchase complete. You can now rate the seller.');
+                      await then(
+                        market.confirmReceived(sale.id),
+                        tr('Purchase complete. You can now rate the seller.'),
+                      );
                     }
                   },
                 ),
               if (sale.canRate(me))
                 ActionButton(
-                  label: 'Rate ${_other.fullName}',
+                  label: tr('Rate {0}', [_other.fullName]),
                   icon: Icons.star_outline_rounded,
                   onPressed: () async {
                     final isRated = await showDialog<bool>(
@@ -141,10 +149,10 @@ class _SaleBlock extends StatelessWidget {
                   },
                 ),
               if (sale.ratings[me] case final stars?)
-                Row(mainAxisSize: MainAxisSize.min, children: [const Text('You gave '), Stars(stars)]),
+                Row(mainAxisSize: MainAxisSize.min, children: [Text('${tr('You gave')} '), Stars(stars)]),
               if (sale.isReserved)
                 ActionButton(
-                  label: 'Chat',
+                  label: tr('Chat'),
                   icon: Icons.chat_bubble_outline,
                   style: ActionStyle.outlined,
                   onPressed: () async {
@@ -184,7 +192,7 @@ class _RateDialogState extends State<_RateDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Rate ${widget.other.fullName}'),
+    title: Text(tr('Rate {0}', [widget.other.fullName])),
     scrollable: true,
     content: SizedBox(
       width: 380,
@@ -195,7 +203,7 @@ class _RateDialogState extends State<_RateDialog> {
             children: [
               for (var star = 1; star <= 5; star++)
                 IconButton(
-                  tooltip: count(star, 'star'),
+                  tooltip: count(star, '{0} star', '{0} stars'),
                   isSelected: star <= _stars,
                   icon: Icon(star <= _stars ? Icons.star_rounded : Icons.star_outline_rounded, size: 32),
                   onPressed: () => setState(() {
@@ -211,9 +219,9 @@ class _RateDialogState extends State<_RateDialog> {
             maxLength: 500,
             minLines: 2,
             maxLines: 5,
-            decoration: const InputDecoration(labelText: 'Comment (optional)'),
+            decoration: InputDecoration(labelText: tr('Comment (optional)')),
           ),
-          const Text('Everyone can see your rating. You cannot change it later.'),
+          Text(tr('Everyone can see your rating. You cannot change it later.')),
           if (_problem != null) ...[
             const SizedBox(height: 12),
             Notice(text: _problem!, icon: Icons.error_outline, isBad: true),
@@ -222,12 +230,12 @@ class _RateDialogState extends State<_RateDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Go back')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Go back'))),
       ActionButton(
-        label: 'Send rating',
+        label: tr('Send rating'),
         onPressed: () async {
           if (_stars == 0) {
-            setState(() => _problem = 'Choose 1 to 5 stars.');
+            setState(() => _problem = tr('Choose 1 to 5 stars.'));
             return;
           }
           try {

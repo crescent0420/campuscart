@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../sell/listing_form_screen.dart' show checkAmount;
+import '../../core/words.dart';
 
 /// Asks the buyer how much they offer, starting from the listed price.
 Future<int?> askAmount(BuildContext context, int price) => showDialog<int>(
@@ -34,7 +35,7 @@ class _OfferDialogState extends State<_OfferDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Make an offer'),
+    title: Text(tr('Make an offer')),
     scrollable: true,
     content: Form(
       key: _form,
@@ -44,26 +45,30 @@ class _OfferDialogState extends State<_OfferDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('The seller asks ${money(widget.price)}. You can offer that, less, or more if you really want it.'),
+            Text(
+              tr('The seller asks {0}. You can offer that, less, or more if you really want it.', [
+                money(widget.price),
+              ]),
+            ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _amount,
               autofocus: true,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
-              decoration: const InputDecoration(labelText: 'Your offer', prefixText: 'RWF '),
+              decoration: InputDecoration(labelText: tr('Your offer'), prefixText: 'RWF '),
               validator: checkAmount,
               onFieldSubmitted: (_) => _send(),
             ),
             const SizedBox(height: 12),
-            const Text('If the seller accepts, the item is reserved for you at this price. You pay when you meet.'),
+            Text(tr('If the seller accepts, the item is reserved for you at this price. You pay when you meet.')),
           ],
         ),
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Go back')),
-      FilledButton(onPressed: _send, child: const Text('Send offer')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Go back'))),
+      FilledButton(onPressed: _send, child: Text(tr('Send offer'))),
     ],
   );
 }

@@ -31,7 +31,7 @@ void main() {
     final requirements = {
       for (final row in rows.allMatches(File('docs/requirements.md').readAsStringSync())) row[1]!: row[2]!,
     };
-    expect(requirements.length, 39, reason: '21 stories and 18 rules');
+    expect(requirements.length, 40, reason: '22 stories and 18 rules');
 
     final app = testsIn(files('test', '_test.dart').where((file) => !file.path.endsWith('test_map_test.dart')));
     final browser = testsIn(files('e2e', '.spec.js'));

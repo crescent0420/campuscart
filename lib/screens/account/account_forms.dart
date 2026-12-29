@@ -6,11 +6,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import '../../core/messages.dart';
 import '../../widgets/common.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// Rule B1. The database has the last word; this only answers sooner.
 String? checkEmail(String? value) {
   final email = (value ?? '').trim().toLowerCase();
-  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) return 'Write your full email address.';
+  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) return tr('Write your full email address.');
   return null;
 }
 
@@ -21,9 +22,9 @@ String? checkNewEmail(String? value) {
   return host == 'ur.ac.rw' || host.endsWith('.ur.ac.rw') ? null : refusals['EMAIL_NOT_ALLOWED'];
 }
 
-String? checkPassword(String? value) => (value ?? '').length < 8 ? 'Use at least 8 characters.' : null;
+String? checkPassword(String? value) => (value ?? '').length < 8 ? tr('Use at least 8 characters.') : null;
 String? checkCode(String? value) =>
-    RegExp(r'^\d{6}$').hasMatch((value ?? '').trim()) ? null : 'Write the 6 digits from the email.';
+    RegExp(r'^\d{6}$').hasMatch((value ?? '').trim()) ? null : tr('Write the 6 digits from the email.');
 
 Uri _accountPage(String path, {String? next, String? email}) =>
     Uri(path: path, queryParameters: {'next': ?next, 'email': ?email});
@@ -113,7 +114,7 @@ class _EmailField extends StatelessWidget {
     autofillHints: const [AutofillHints.email],
     autocorrect: false,
     textInputAction: TextInputAction.next,
-    decoration: InputDecoration(labelText: 'Email', helperText: helper),
+    decoration: InputDecoration(labelText: tr('Email'), helperText: helper),
     validator: validator,
   );
 }
@@ -137,15 +138,15 @@ class _PasswordFieldState extends State<_PasswordField> {
     obscureText: _isHidden,
     autofillHints: [widget.isNew ? AutofillHints.newPassword : AutofillHints.password],
     decoration: InputDecoration(
-      labelText: widget.label,
-      helperText: widget.isNew ? 'At least 8 characters' : null,
+      labelText: tr(widget.label),
+      helperText: widget.isNew ? tr('At least 8 characters') : null,
       suffixIcon: IconButton(
-        tooltip: _isHidden ? 'Show the password' : 'Hide the password',
+        tooltip: _isHidden ? tr('Show the password') : tr('Hide the password'),
         icon: Icon(_isHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
         onPressed: () => setState(() => _isHidden = !_isHidden),
       ),
     ),
-    validator: widget.isNew ? checkPassword : (value) => (value ?? '').isEmpty ? 'Write your password.' : null,
+    validator: widget.isNew ? checkPassword : (value) => (value ?? '').isEmpty ? tr('Write your password.') : null,
   );
 }
 
@@ -159,7 +160,7 @@ class _CodeField extends StatelessWidget {
     keyboardType: TextInputType.number,
     autofillHints: const [AutofillHints.oneTimeCode],
     inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-    decoration: const InputDecoration(labelText: 'Code from the email'),
+    decoration: InputDecoration(labelText: tr('Code from the email')),
     validator: checkCode,
   );
 }
@@ -187,8 +188,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) => _FormPage(
-    title: 'Sign in',
-    button: 'Sign in',
+    title: tr('Sign in'),
+    button: tr('Sign in'),
     fields: [_EmailField(_email), _PasswordField(_password, isNew: false)],
     onSubmit: () async {
       final session = Scope.read(context).session;
@@ -203,13 +204,13 @@ class _SignInScreenState extends State<SignInScreen> {
       }
     },
     below: [
-      TextButton(onPressed: () => context.push('/reset-password'), child: const Text('Forgot password')),
+      TextButton(onPressed: () => context.push('/reset-password'), child: Text(tr('Forgot password'))),
       const Divider(height: 32),
-      const Text('New here? You need a University of Rwanda email.', textAlign: TextAlign.center),
+      Text(tr('New here? You need a University of Rwanda email.'), textAlign: TextAlign.center),
       const SizedBox(height: 8),
       OutlinedButton(
         onPressed: () => context.push(_accountPage('/sign-up', next: widget.next).toString()),
-        child: const Text('Create an account'),
+        child: Text(tr('Create an account')),
       ),
     ],
   );
@@ -238,8 +239,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) => _FormPage(
-    title: 'Create an account',
-    button: 'Create account',
+    title: tr('Create an account'),
+    button: tr('Create account'),
     fields: [
       TextFormField(
         controller: _name,
@@ -247,10 +248,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.next,
         maxLength: 60,
-        decoration: const InputDecoration(labelText: 'Your name', helperText: 'Others see this name'),
+        decoration: InputDecoration(labelText: tr('Your name'), helperText: tr('Others see this name')),
         validator: checkName,
       ),
-      _EmailField(_email, validator: checkNewEmail, helper: 'Your ur.ac.rw address. Others never see it.'),
+      _EmailField(_email, validator: checkNewEmail, helper: tr('Your ur.ac.rw address. Others never see it.')),
       _PasswordField(_password, isNew: true),
     ],
     onSubmit: () async {
@@ -261,13 +262,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
     below: [
       TextButton(
         onPressed: () => context.go(_accountPage('/sign-in', next: widget.next).toString()),
-        child: const Text('I already have an account'),
+        child: Text(tr('I already have an account')),
       ),
     ],
   );
 }
 
-String? checkName(String? value) => (value ?? '').trim().length < 2 ? 'Write your name.' : null;
+String? checkName(String? value) => (value ?? '').trim().length < 2 ? tr('Write your name.') : null;
 
 /// The member types the code from the sign-up email.
 class ConfirmScreen extends StatefulWidget {
@@ -290,10 +291,12 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
 
   @override
   Widget build(BuildContext context) => _FormPage(
-    title: 'Check your email',
-    intro:
-        'We sent a 6-digit code to ${widget.email}. It works for 1 hour. If it is not in your inbox, look in Junk or Quarantine.',
-    button: 'Confirm',
+    title: tr('Check your email'),
+    intro: tr(
+      'We sent a 6-digit code to {0}. It works for 1 hour. If it is not in your inbox, look in Junk or Quarantine.',
+      [widget.email],
+    ),
+    button: tr('Confirm'),
     fields: [_CodeField(_code)],
     onSubmit: () async {
       await Scope.read(context).session.confirm(widget.email, _code.text.trim());
@@ -301,16 +304,16 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     },
     below: [
       ActionButton(
-        label: 'Send a new code',
+        label: tr('Send a new code'),
         style: ActionStyle.text,
         onPressed: () async {
           await Scope.read(context).session.resendCode(widget.email);
-          if (context.mounted) showNote(context, 'New code sent');
+          if (context.mounted) showNote(context, tr('New code sent'));
         },
       ),
       TextButton(
         onPressed: () => context.go(_accountPage('/sign-in', next: widget.next).toString()),
-        child: const Text('I already have an account'),
+        child: Text(tr('I already have an account')),
       ),
     ],
   );
@@ -344,9 +347,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     if (!_isSent) {
       return _FormPage(
         key: const ValueKey('email'),
-        title: 'Reset your password',
-        intro: 'We send a code to your email. With it you can choose a new password.',
-        button: 'Send code',
+        title: tr('Reset your password'),
+        intro: tr('We send a code to your email. With it you can choose a new password.'),
+        button: tr('Send code'),
         fields: [_EmailField(_email)],
         onSubmit: () async {
           await session.sendResetCode(_email.text.trim());
@@ -356,9 +359,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
     return _FormPage(
       key: const ValueKey('code'),
-      title: 'Choose a new password',
-      intro: 'If ${_email.text.trim()} has an account, a code is on its way. It works for 1 hour.',
-      button: 'Save new password',
+      title: tr('Choose a new password'),
+      intro: tr('If {0} has an account, a code is on its way. It works for 1 hour.', [_email.text.trim()]),
+      button: tr('Save new password'),
       fields: [
         _CodeField(_code),
         _PasswordField(_password, isNew: true, label: 'New password'),
@@ -366,10 +369,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       onSubmit: () async {
         await session.resetPassword(_email.text.trim().toLowerCase(), _code.text.trim(), _password.text);
         if (!context.mounted) return;
-        showNote(context, 'Password changed. You are signed in.');
+        showNote(context, tr('Password changed. You are signed in.'));
         context.go('/');
       },
-      below: [TextButton(onPressed: () => setState(() => _isSent = false), child: const Text('Use another email'))],
+      below: [TextButton(onPressed: () => setState(() => _isSent = false), child: Text(tr('Use another email')))],
     );
   }
 }

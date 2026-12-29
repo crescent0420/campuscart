@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// The offers a seller received on one item, the highest open one first.
 class OffersOnListing extends StatelessWidget {
@@ -21,10 +22,10 @@ class OffersOnListing extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Heading('Offers'),
+        Heading(tr('Offers')),
         const SizedBox(height: 10),
         if (open.isEmpty && listing.isOnSale)
-          Text('No open offers.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+          Text(tr('No open offers.'), style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
         for (final offer in open)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -34,7 +35,7 @@ class OffersOnListing extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Text(
-              '${offer.buyer!.fullName} offered ${money(offer.amount)}: ${offer.status}',
+              tr('{0} offered {1}: {2}', [offer.buyer!.fullName, money(offer.amount), tr(offer.status)]),
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
@@ -62,7 +63,7 @@ class _OpenOffer extends StatelessWidget {
             children: [
               PriceText(offer.amount),
               const SizedBox(width: 10),
-              Flexible(child: Text('${timeLeft(offer.expiresAt)} left')),
+              Flexible(child: Text(tr('{0} left', [timeLeft(offer.expiresAt)]))),
             ],
           ),
           const SizedBox(height: 14),
@@ -71,24 +72,24 @@ class _OpenOffer extends StatelessWidget {
             runSpacing: 10,
             children: [
               ActionButton(
-                label: 'Accept',
+                label: tr('Accept'),
                 onPressed: () async {
                   final isSure = await confirm(
                     context,
-                    title: 'Sell to ${buyer.fullName} for ${money(offer.amount)}?',
-                    text: 'The item is reserved for them and the other offers are declined.',
-                    yes: 'Accept offer',
+                    title: tr('Sell to {0} for {1}?', [buyer.fullName, money(offer.amount)]),
+                    text: tr('The item is reserved for them and the other offers are declined.'),
+                    yes: tr('Accept offer'),
                   );
                   if (!isSure) return;
                   await market.acceptOffer(offer.id);
                   if (context.mounted) {
-                    showNote(context, 'Reserved for ${buyer.fullName}. Agree on a time in the chat.');
+                    showNote(context, tr('Reserved for {0}. Agree on a time in the chat.', [buyer.fullName]));
                   }
                   await reload();
                 },
               ),
               ActionButton(
-                label: 'Decline',
+                label: tr('Decline'),
                 style: ActionStyle.outlined,
                 onPressed: () async {
                   await market.declineOffer(offer.id);

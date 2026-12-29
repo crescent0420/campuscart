@@ -110,3 +110,17 @@ test('U2, B18: I turn the emails about offers and messages off, and the choice s
   await eric.open('/me/edit');
   await expect(emails).not.toBeChecked();
 });
+
+test('U3: I switch to Kinyarwanda, and the app and my emails stay in it', async ({ person }) => {
+  const eric = await person();
+  const member = await newMember('Eric');
+  await eric.signIn(member);
+  const saved = eric.page.waitForResponse((answer) => answer.url().includes('/profiles') && answer.request().method() === 'PATCH');
+  await eric.tap('Language');
+  await eric.tap('Ikinyarwanda', { role: 'menuitem' });
+  await eric.sees('Shaka ibyo ukeneye kuri kampisi');
+  expect((await saved).ok()).toBe(true);
+  await eric.open('/me');
+  await eric.sees('Amatangazo yanjye');
+  await eric.doesNotSee('My listings');
+});

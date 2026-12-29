@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// The member's own corner: their page, items, offers, sales and settings.
 class MeScreen extends StatelessWidget {
@@ -24,16 +25,16 @@ class MeScreen extends StatelessWidget {
     );
 
     return AppPage(
-      title: 'Me',
+      title: tr('Me'),
       hasWayBack: false,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
           if (account.isSuspended) ...[
-            const Notice(
+            Notice(
               isBad: true,
               icon: Icons.block,
-              text: 'Your account is suspended. You can look around, but you cannot sell, offer or chat.',
+              text: tr('Your account is suspended. You can look around, but you cannot sell, offer or chat.'),
             ),
             const SizedBox(height: 16),
           ],
@@ -52,14 +53,24 @@ class MeScreen extends StatelessWidget {
               children: [
                 line(
                   Icons.inventory_2_outlined,
-                  'My listings',
+                  tr('My listings'),
                   '/me/listings',
-                  below: 'On sale, reserved, sold and hidden',
+                  below: tr('On sale, reserved, sold and hidden'),
                 ),
                 const Divider(indent: 56),
-                line(Icons.local_offer_outlined, 'My offers', '/me/offers', below: 'Offers you made to sellers'),
+                line(
+                  Icons.local_offer_outlined,
+                  tr('My offers'),
+                  '/me/offers',
+                  below: tr('Offers you made to sellers'),
+                ),
                 const Divider(indent: 56),
-                line(Icons.handshake_outlined, 'Sales and purchases', '/me/sales', below: 'Handover and ratings'),
+                line(
+                  Icons.handshake_outlined,
+                  tr('Sales and purchases'),
+                  '/me/sales',
+                  below: tr('Handover and ratings'),
+                ),
               ],
             ),
           ),
@@ -68,12 +79,12 @@ class MeScreen extends StatelessWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                line(Icons.edit_outlined, 'Edit profile', '/me/edit'),
+                line(Icons.edit_outlined, tr('Edit profile'), '/me/edit'),
                 const Divider(indent: 56),
-                line(Icons.block, 'Blocked members', '/me/blocked'),
+                line(Icons.block, tr('Blocked members'), '/me/blocked'),
                 if (account.isAdmin) ...[
                   const Divider(indent: 56),
-                  line(Icons.shield_outlined, 'Admin', '/admin', below: 'Reports, members and lists'),
+                  line(Icons.shield_outlined, tr('Admin'), '/admin', below: tr('Reports, members and lists')),
                 ],
               ],
             ),
@@ -82,7 +93,7 @@ class MeScreen extends StatelessWidget {
           Wrap(
             children: [
               ActionButton(
-                label: 'Sign out',
+                label: tr('Sign out'),
                 icon: Icons.logout,
                 style: ActionStyle.text,
                 onPressed: () async {
@@ -95,7 +106,7 @@ class MeScreen extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => showLicensePage(context: context, applicationName: 'CampusCart'),
-                child: const Text('Licences'),
+                child: Text(tr('Licences')),
               ),
             ],
           ),

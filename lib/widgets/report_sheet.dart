@@ -4,6 +4,7 @@ import '../core/messages.dart';
 import '../data/models.dart';
 import 'common.dart';
 import 'scope.dart';
+import '../core/words.dart';
 
 /// Reports a listing, a member, a chat or a sale to the admins.
 Future<void> showReportSheet(
@@ -16,7 +17,7 @@ Future<void> showReportSheet(
     context: context,
     builder: (_) => _ReportDialog(about: about, id: id, what: what),
   );
-  if (isSent == true && context.mounted) showNote(context, 'Report sent. An admin will look at it.');
+  if (isSent == true && context.mounted) showNote(context, tr('Report sent. An admin will look at it.'));
 }
 
 class _ReportDialog extends StatefulWidget {
@@ -42,7 +43,7 @@ class _ReportDialogState extends State<_ReportDialog> {
 
   Future<void> _send() async {
     if (_reason == null) {
-      setState(() => _problem = 'Choose what is wrong.');
+      setState(() => _problem = tr('Choose what is wrong.'));
       return;
     }
     try {
@@ -55,7 +56,7 @@ class _ReportDialogState extends State<_ReportDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Report ${widget.what}'),
+    title: Text(tr('Report {0}', [widget.what])),
     scrollable: true,
     content: SizedBox(
       width: 420,
@@ -64,8 +65,8 @@ class _ReportDialogState extends State<_ReportDialog> {
         children: [
           Text(
             widget.about == 'conversation'
-                ? 'Admins can read this chat after you report it. The other person is not told who reported.'
-                : 'Only admins see your report.',
+                ? tr('Admins can read this chat after you report it. The other person is not told who reported.')
+                : tr('Only admins see your report.'),
           ),
           const SizedBox(height: 8),
           RadioGroup<String>(
@@ -77,7 +78,7 @@ class _ReportDialogState extends State<_ReportDialog> {
             child: Column(
               children: [
                 for (final MapEntry(key: code, value: label) in reportReasons.entries)
-                  RadioListTile(value: code, title: Text(label), contentPadding: EdgeInsets.zero, dense: true),
+                  RadioListTile(value: code, title: Text(tr(label)), contentPadding: EdgeInsets.zero, dense: true),
               ],
             ),
           ),
@@ -87,15 +88,15 @@ class _ReportDialogState extends State<_ReportDialog> {
             maxLength: 1000,
             minLines: 2,
             maxLines: 5,
-            decoration: const InputDecoration(labelText: 'What happened? (optional)'),
+            decoration: InputDecoration(labelText: tr('What happened? (optional)')),
           ),
           if (_problem != null) Notice(text: _problem!, icon: Icons.error_outline, isBad: true),
         ],
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Go back')),
-      ActionButton(label: 'Send report', onPressed: _send),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Go back'))),
+      ActionButton(label: tr('Send report'), onPressed: _send),
     ],
   );
 }

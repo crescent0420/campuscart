@@ -39,6 +39,7 @@ The [Supabase free plan](https://supabase.com/pricing.md) gives a 500 MB databas
 | V2 | Visitor | sign up with my UR email and confirm a code | others know I am from the university |
 | U1 | Member | sign in, stay signed in, reset my password and sign out | my account is safe and easy to use |
 | U2 | Member | edit my name, photo and campus | people recognise me |
+| U3 | Anyone | use the app in English, French or Kinyarwanda | I understand every word |
 | P1 | Buyer | filter by category, new or used, condition, price and campus, and sort | I find an item quickly |
 | P2 | Buyer | save listings and see them on any device | I can decide later |
 | P3 | Buyer | see the price history and the seller’s real rating | I can judge the deal |
@@ -193,7 +194,7 @@ The numbers are starting values and can change.
 | B15 | A suspended member cannot post, offer or chat, and their listings are hidden |
 | B16 | Sales, ratings and admin actions are never deleted |
 | B17 | Times are stored in UTC and shown in Kigali time |
-| B18 | A seller gets an email at once about a new offer. A member gets one about a message that is still unread after 5 minutes, and then no more about that chat until they open it. Members can turn these emails off |
+| B18 | A seller gets an email at once about a new offer. A member gets one about a message that is still unread after 5 minutes, and then no more about that chat until they open it. These emails are in the language the member last used the app in. Members can turn them off |
 
 ## Quality and limits
 

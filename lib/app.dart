@@ -24,6 +24,7 @@ import 'screens/sell/my_listings_screen.dart';
 import 'screens/shell.dart';
 import 'widgets/common.dart';
 import 'widgets/scope.dart';
+import 'core/words.dart';
 
 class App extends StatefulWidget {
   const App({
@@ -32,6 +33,7 @@ class App extends StatefulWidget {
     required this.session,
     required this.inbox,
     required this.look,
+    required this.tongue,
     this.start = '/',
   });
 
@@ -39,6 +41,7 @@ class App extends StatefulWidget {
   final Session session;
   final Inbox inbox;
   final Look look;
+  final Tongue tongue;
 
   /// The first page. Tests use this to open a page directly.
   final String start;
@@ -128,7 +131,50 @@ class _AppState extends State<App> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    widget.tongue
+      ..addListener(_sayAgain)
+      ..addListener(_saveLanguage);
+    widget.session.addListener(_saveLanguage);
+    _saveLanguage();
+  }
+
+  (String, String)? _saved;
+
+  /// Members get their emails in the language they last used the app in.
+  Future<void> _saveLanguage() async {
+    final account = widget.session.account;
+    final code = widget.tongue.value.code;
+    if (account == null || _saved == (account.id, code)) return;
+    final isNew = _saved?.$1 == account.id || account.language != code;
+    _saved = (account.id, code);
+    if (!isNew) return;
+    try {
+      await widget.market.editProfile(account.id, {'language': code});
+    } catch (_) {
+      // Only the emails would be in the old language. The next start tries again.
+    }
+  }
+
+  /// Every text on the screen has to be written again in the new language. This
+  /// keeps the open page and what somebody already typed.
+  void _sayAgain() {
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    setState(() {});
+    context.visitChildElements(rebuild);
+  }
+
+  @override
   void dispose() {
+    widget.tongue
+      ..removeListener(_sayAgain)
+      ..removeListener(_saveLanguage);
+    widget.session.removeListener(_saveLanguage);
     _router.dispose();
     super.dispose();
   }
@@ -139,6 +185,7 @@ class _AppState extends State<App> {
     session: widget.session,
     inbox: widget.inbox,
     look: widget.look,
+    tongue: widget.tongue,
     child: ValueListenableBuilder(
       valueListenable: widget.look,
       builder: (_, mode, _) => MaterialApp.router(
@@ -147,6 +194,9 @@ class _AppState extends State<App> {
         theme: appTheme(Brightness.light),
         darkTheme: appTheme(Brightness.dark),
         themeMode: mode,
+        locale: Locale(widget.tongue.value.code),
+        supportedLocales: [for (final language in Language.values) Locale(language.code)],
+        localizationsDelegates: const [ButtonWords.delegate, ButtonWords.iPhoneDelegate],
         routerConfig: _router,
       ),
     ),
@@ -161,9 +211,9 @@ class _NoSuchPage extends StatelessWidget {
     title: 'CampusCart',
     child: EmptyNote(
       icon: Icons.explore_off_outlined,
-      title: 'There is no page here',
-      text: 'The address may be wrong or the page may have moved.',
-      action: FilledButton(onPressed: () => context.go('/'), child: const Text('Browse items')),
+      title: tr('There is no page here'),
+      text: tr('The address may be wrong or the page may have moved.'),
+      action: FilledButton(onPressed: () => context.go('/'), child: Text(tr('Browse items'))),
     ),
   );
 }

@@ -9,6 +9,7 @@ import 'app.dart';
 import 'core/config.dart';
 import 'core/last_frame.dart';
 import 'core/look.dart';
+import 'core/words.dart';
 import 'data/inbox.dart';
 import 'data/market.dart';
 import 'data/session.dart';
@@ -35,7 +36,15 @@ Future<void> main() async {
   final market = Market(client);
   final session = Session(client);
   await session.refresh();
-  runApp(App(market: market, session: session, inbox: Inbox(market, session), look: await Look.saved()));
+  runApp(
+    App(
+      market: market,
+      session: session,
+      inbox: Inbox(market, session),
+      look: await Look.saved(),
+      tongue: await Tongue.saved(),
+    ),
+  );
 }
 
 /// Shown to developers who started the app without a config file.

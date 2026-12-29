@@ -263,7 +263,7 @@ void main() {
 
     testWidgets('P5: an unread chat is marked, and opening it marks it as read', (tester) async {
       await open(tester, '/chats');
-      expect(find.text('New'), findsOneWidget);
+      expect(find.text('Unread'), findsOneWidget);
       await tap(tester, find.text('Grace Mutoni'));
       expect(market.calls, contains('read chat'));
     });
@@ -342,7 +342,7 @@ void main() {
       await open(tester, '/me');
       await tap(tester, find.text('Sign out'));
       expect(find.text('Desk lamp'), findsOneWidget);
-      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.byTooltip('Sign in'), findsOneWidget);
     });
 
     testWidgets('B15: a suspended member is told', (tester) async {

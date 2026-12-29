@@ -1,3 +1,5 @@
+import 'words.dart';
+
 /// 12000 becomes "RWF 12,000".
 String money(int francs) {
   final digits = francs.toString();
@@ -20,7 +22,7 @@ DateTime inKigali(DateTime time) => time.toUtc().add(const Duration(hours: 2));
 
 String shortDate(DateTime time) {
   final local = inKigali(time);
-  return '${local.day} ${_months[local.month - 1]} ${local.year}';
+  return '${local.day} ${tr(_months[local.month - 1])} ${local.year}';
 }
 
 String clock(DateTime time) {
@@ -31,21 +33,21 @@ String clock(DateTime time) {
 /// "5 min ago", "3 h ago", "2 days ago", then the date.
 String ago(DateTime time, {DateTime? now}) {
   final passed = (now ?? DateTime.now()).difference(time);
-  if (passed.inMinutes < 1) return 'just now';
-  if (passed.inHours < 1) return '${passed.inMinutes} min ago';
-  if (passed.inDays < 1) return '${passed.inHours} h ago';
-  if (passed.inDays < 7) return count(passed.inDays, 'day', suffix: ' ago');
+  if (passed.inMinutes < 1) return tr('just now');
+  if (passed.inHours < 1) return tr('{0} min ago', [passed.inMinutes]);
+  if (passed.inDays < 1) return tr('{0} h ago', [passed.inHours]);
+  if (passed.inDays < 7) return count(passed.inDays, '{0} day ago', '{0} days ago');
   return shortDate(time);
 }
 
 /// How long is left, rounded up: "5 hours", "12 days".
 String timeLeft(DateTime end, {DateTime? now}) {
   final minutes = (end.difference(now ?? DateTime.now()).inSeconds / 60).ceil();
-  if (minutes <= 0) return 'no time';
-  if (minutes < 60) return count(minutes, 'minute');
-  if (minutes <= 48 * 60) return count((minutes / 60).ceil(), 'hour');
-  return count((minutes / (24 * 60)).ceil(), 'day');
+  if (minutes <= 0) return tr('no time');
+  if (minutes < 60) return count(minutes, '{0} minute', '{0} minutes');
+  if (minutes <= 48 * 60) return count((minutes / 60).ceil(), '{0} hour', '{0} hours');
+  return count((minutes / (24 * 60)).ceil(), '{0} day', '{0} days');
 }
 
-String count(int number, String word, {String? plural, String suffix = ''}) =>
-    '$number ${number == 1 ? word : plural ?? '${word}s'}$suffix';
+/// The number in a sentence: `count(2, '{0} day', '{0} days')`.
+String count(int number, String one, String many) => tr(number == 1 ? one : many, [number]);

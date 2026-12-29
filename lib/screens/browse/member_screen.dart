@@ -7,6 +7,7 @@ import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// A member's page: who they are, what they sell, and what others say.
 class MemberScreen extends StatelessWidget {
@@ -33,12 +34,12 @@ class MemberScreen extends StatelessWidget {
       builder: (context, page, reload) {
         final profile = page.profile;
         if (profile == null) {
-          return const AppPage(
-            title: 'Member',
+          return AppPage(
+            title: tr('Member'),
             child: EmptyNote(
               icon: Icons.person_off_outlined,
-              title: 'This member is not here',
-              text: 'The address may be wrong.',
+              title: tr('This member is not here'),
+              text: tr('The address may be wrong.'),
             ),
           );
         }
@@ -50,12 +51,12 @@ class MemberScreen extends StatelessWidget {
           actions: [
             if (me != null && me != id)
               PopupMenuButton<Future<void> Function()>(
-                tooltip: 'More',
+                tooltip: tr('More'),
                 onSelected: (choice) => attempt(context, choice),
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     value: () => showReportSheet(context, about: 'member', id: id, what: profile.fullName),
-                    child: const Text('Report'),
+                    child: Text(tr('Report')),
                   ),
                   PopupMenuItem(
                     value: () async {
@@ -64,16 +65,16 @@ class MemberScreen extends StatelessWidget {
                       } else {
                         final isSure = await confirm(
                           context,
-                          title: 'Block ${profile.fullName}?',
-                          text: 'You will not be able to chat or make offers to each other. They are not told.',
-                          yes: 'Block',
+                          title: tr('Block {0}?', [profile.fullName]),
+                          text: tr('You will not be able to chat or make offers to each other. They are not told.'),
+                          yes: tr('Block'),
                         );
                         if (!isSure) return;
                         await market.block(me, id);
                       }
                       await reload();
                     },
-                    child: Text(page.isBlocked ? 'Unblock' : 'Block'),
+                    child: Text(page.isBlocked ? tr('Unblock') : tr('Block')),
                   ),
                 ],
               ),
@@ -96,7 +97,9 @@ class MemberScreen extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text(standing(profile)),
                               Text(
-                                '${profile.campusName == null ? 'Joined' : '${profile.campusName}, joined'} ${shortDate(profile.createdAt!)}',
+                                profile.campusName == null
+                                    ? tr('Joined {0}', [shortDate(profile.createdAt!)])
+                                    : tr('{0}, joined {1}', [profile.campusName!, shortDate(profile.createdAt!)]),
                                 style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                               ),
                             ],
@@ -106,12 +109,12 @@ class MemberScreen extends StatelessWidget {
                     ),
                     if (page.isBlocked) ...[
                       const SizedBox(height: 16),
-                      const Notice(icon: Icons.block, text: 'You blocked this member.'),
+                      Notice(icon: Icons.block, text: tr('You blocked this member.')),
                     ],
                     const SizedBox(height: 28),
-                    Heading('On sale'),
+                    Heading(tr('On sale')),
                     const SizedBox(height: 12),
-                    if (page.listings.isEmpty) const Text('Nothing at the moment.'),
+                    if (page.listings.isEmpty) Text(tr('Nothing at the moment.')),
                   ],
                 ),
               ),
@@ -127,9 +130,9 @@ class MemberScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 28, 16, 32),
                 sliver: SliverList.list(
                   children: [
-                    Heading('Ratings'),
+                    Heading(tr('Ratings')),
                     const SizedBox(height: 12),
-                    if (page.ratings.isEmpty) const Text('No ratings yet. They appear after completed sales.'),
+                    if (page.ratings.isEmpty) Text(tr('No ratings yet. They appear after completed sales.')),
                     for (final rating in page.ratings)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
@@ -154,7 +157,7 @@ class MemberScreen extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: OutlinedButton(
                           onPressed: () => context.push('/me/edit'),
-                          child: const Text('Edit my profile'),
+                          child: Text(tr('Edit my profile')),
                         ),
                       ),
                     ],

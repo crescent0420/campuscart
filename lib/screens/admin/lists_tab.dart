@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/common.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// Categories and campuses (A3).
 class ListsTab extends StatelessWidget {
@@ -10,21 +11,21 @@ class ListsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
-    children: const [
-      Text('Switching an entry off hides it from new listings. Old listings keep it.'),
+    children: [
+      Text(tr('Switching an entry off hides it from new listings. Old listings keep it.')),
       SizedBox(height: 16),
-      _EditableList(title: 'Categories', table: 'categories', word: 'category'),
+      _EditableList(title: tr('Categories'), table: 'categories', add: tr('Add category')),
       SizedBox(height: 24),
-      _EditableList(title: 'Campuses', table: 'campuses', word: 'campus'),
+      _EditableList(title: tr('Campuses'), table: 'campuses', add: tr('Add campus')),
     ],
   );
 }
 
 class _EditableList extends StatelessWidget {
-  const _EditableList({required this.title, required this.table, required this.word});
+  const _EditableList({required this.title, required this.table, required this.add});
   final String title;
   final String table;
-  final String word;
+  final String add;
 
   @override
   Widget build(BuildContext context) {
@@ -36,13 +37,13 @@ class _EditableList extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Heading(title)),
+              Expanded(child: Heading(tr(title))),
               ActionButton(
-                label: 'Add $word',
+                label: tr(add),
                 icon: Icons.add,
                 style: ActionStyle.text,
                 onPressed: () async {
-                  final name = await _askName(context, 'Add a $word', '');
+                  final name = await _askName(context, tr(add), '');
                   if (name == null) return;
                   final last = choices.fold(0, (highest, c) => c.position > highest ? c.position : highest);
                   await market.addChoice(table, name, last + 1);
@@ -59,17 +60,17 @@ class _EditableList extends StatelessWidget {
                   ListTile(
                     title: Text(choice.name),
                     leading: IconButton(
-                      tooltip: 'Rename ${choice.name}',
+                      tooltip: tr('Rename {0}', [choice.name]),
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => attempt(context, () async {
-                        final name = await _askName(context, 'Rename ${choice.name}', choice.name);
+                        final name = await _askName(context, tr('Rename {0}', [choice.name]), choice.name);
                         if (name == null) return;
                         await market.editChoice(table, choice.id, {'name': name});
                         await reload();
                       }),
                     ),
                     trailing: Semantics(
-                      label: 'Show ${choice.name}',
+                      label: tr('Show {0}', [choice.name]),
                       child: Switch(
                         value: choice.isActive,
                         onChanged: (isOn) => attempt(context, () async {
@@ -126,15 +127,16 @@ class _NameDialogState extends State<_NameDialog> {
         controller: _name,
         autofocus: true,
         maxLength: 60,
-        decoration: const InputDecoration(labelText: 'Name'),
-        validator: (value) =>
-            RegExp('^[A-Za-z].+').hasMatch((value ?? '').trim()) ? null : 'Start with a letter and write at least 2.',
+        decoration: InputDecoration(labelText: tr('Name')),
+        validator: (value) => RegExp('^[A-Za-z].+').hasMatch((value ?? '').trim())
+            ? null
+            : tr('Start with a letter and write at least 2.'),
         onFieldSubmitted: (_) => _save(),
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Go back')),
-      FilledButton(onPressed: _save, child: const Text('Save')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Go back'))),
+      FilledButton(onPressed: _save, child: Text(tr('Save'))),
     ],
   );
 }

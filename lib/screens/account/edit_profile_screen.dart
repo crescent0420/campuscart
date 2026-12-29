@@ -8,6 +8,7 @@ import '../../widgets/market_widgets.dart';
 import '../../widgets/photo_picker.dart';
 import '../../widgets/scope.dart';
 import 'account_forms.dart' show checkName;
+import '../../core/words.dart';
 
 class EditProfileScreen extends StatelessWidget {
   const EditProfileScreen({super.key});
@@ -16,7 +17,7 @@ class EditProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = Scope.read(context);
     return AppPage(
-      title: 'Edit profile',
+      title: tr('Edit profile'),
       width: 480,
       child: Loader(
         load: () => (scope.market.profile(scope.session.id!), scope.market.campuses()).wait,
@@ -85,7 +86,7 @@ class _ProfileFormState extends State<_ProfileForm> {
     }
     await session.refresh();
     if (!mounted) return;
-    showNote(context, 'Profile saved');
+    showNote(context, tr('Profile saved'));
     context.canPop() ? context.pop() : context.go('/me');
   }
 
@@ -107,7 +108,7 @@ class _ProfileFormState extends State<_ProfileForm> {
               const SizedBox(width: 16),
               Flexible(
                 child: ActionButton(
-                  label: widget.profile.photoPath == null && _photo == null ? 'Add a photo' : 'Change photo',
+                  label: widget.profile.photoPath == null && _photo == null ? tr('Add a photo') : tr('Change photo'),
                   icon: Icons.photo_outlined,
                   style: ActionStyle.outlined,
                   onPressed: _choosePhoto,
@@ -119,30 +120,30 @@ class _ProfileFormState extends State<_ProfileForm> {
           TextFormField(
             controller: _name,
             maxLength: 60,
-            decoration: const InputDecoration(labelText: 'Your name', helperText: 'Others see this name'),
+            decoration: InputDecoration(labelText: tr('Your name'), helperText: tr('Others see this name')),
             validator: checkName,
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             initialValue: _campusId,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Campus (optional)'),
+            decoration: InputDecoration(labelText: tr('Campus (optional)')),
             items: [
-              const DropdownMenuItem(child: Text('Not chosen')),
-              for (final campus in widget.campuses) DropdownMenuItem(value: campus.id, child: Text(campus.name)),
+              DropdownMenuItem(child: Text(tr('Not chosen'))),
+              for (final campus in widget.campuses) DropdownMenuItem(value: campus.id, child: Text(campus.label)),
             ],
             onChanged: (id) => _campusId = id,
           ),
           const SizedBox(height: 16),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Email me'),
-            subtitle: const Text('About new offers and messages I have not read'),
+            title: Text(tr('Email me')),
+            subtitle: Text(tr('About new offers and messages I have not read')),
             value: _wantsUpdates,
             onChanged: (value) => setState(() => _wantsUpdates = value),
           ),
           const SizedBox(height: 24),
-          ActionButton(label: 'Save profile', onPressed: _isReadingPhoto ? null : _save),
+          ActionButton(label: tr('Save profile'), onPressed: _isReadingPhoto ? null : _save),
         ],
       ),
     ),

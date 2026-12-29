@@ -14,6 +14,7 @@ import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/report_sheet.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// One chat about one item. New messages arrive live.
 class ChatScreen extends StatelessWidget {
@@ -26,12 +27,12 @@ class ChatScreen extends StatelessWidget {
     return Loader(
       load: () => (market.conversation(id), market.messages(id)).wait,
       builder: (context, loaded, _) => loaded.$1 == null
-          ? const AppPage(
-              title: 'Chat',
+          ? AppPage(
+              title: tr('Chat'),
               child: EmptyNote(
                 icon: Icons.chat_bubble_outline,
-                title: 'This chat is not here',
-                text: 'It does not exist or is not yours.',
+                title: tr('This chat is not here'),
+                text: tr('It does not exist or is not yours.'),
               ),
             )
           : _Chat(chat: loaded.$1!, latest: loaded.$2),
@@ -146,13 +147,13 @@ class _ChatState extends State<_Chat> {
   Future<void> _block(Profile other) async {
     final isSure = await confirm(
       context,
-      title: 'Block ${other.fullName}?',
-      text: 'You will not be able to chat or make offers to each other. They are not told.',
-      yes: 'Block',
+      title: tr('Block {0}?', [other.fullName]),
+      text: tr('You will not be able to chat or make offers to each other. They are not told.'),
+      yes: tr('Block'),
     );
     if (!isSure || !mounted) return;
     await _market.block(_me, other.id);
-    if (mounted) showNote(context, '${other.fullName} is blocked');
+    if (mounted) showNote(context, tr('{0} is blocked', [other.fullName]));
   }
 
   @override
@@ -165,15 +166,15 @@ class _ChatState extends State<_Chat> {
       title: other.fullName,
       actions: [
         PopupMenuButton<Future<void> Function()>(
-          tooltip: 'More',
+          tooltip: tr('More'),
           onSelected: (choice) => attempt(context, choice),
           itemBuilder: (_) => [
-            PopupMenuItem(value: () => context.push('/member/${other.id}'), child: const Text('Open their page')),
+            PopupMenuItem(value: () => context.push('/member/${other.id}'), child: Text(tr('Open their page'))),
             PopupMenuItem(
-              value: () => showReportSheet(context, about: 'conversation', id: widget.chat.id, what: 'this chat'),
-              child: const Text('Report'),
+              value: () => showReportSheet(context, about: 'conversation', id: widget.chat.id, what: tr('this chat')),
+              child: Text(tr('Report')),
             ),
-            PopupMenuItem(value: () => _block(other), child: const Text('Block')),
+            PopupMenuItem(value: () => _block(other), child: Text(tr('Block'))),
           ],
         ),
       ],
@@ -182,7 +183,11 @@ class _ChatState extends State<_Chat> {
           Material(
             color: colors.surfaceContainerLowest,
             child: ListTile(
-              title: Text(listing?.title ?? 'Item no longer available', maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: Text(
+                listing?.title ?? tr('Item no longer available'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               trailing: listing == null
                   ? null
                   : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: PriceText(listing.price)),
@@ -191,10 +196,10 @@ class _ChatState extends State<_Chat> {
           ),
           Expanded(
             child: _messages.isEmpty
-                ? const EmptyNote(
+                ? EmptyNote(
                     icon: Icons.waving_hand_outlined,
-                    title: 'Say hello',
-                    text: 'Ask about the item, or agree on when to meet on campus.',
+                    title: tr('Say hello'),
+                    text: tr('Ask about the item, or agree on when to meet on campus.'),
                   )
                 : ListView.builder(
                     controller: _scroll,
@@ -224,12 +229,12 @@ class _ChatState extends State<_Chat> {
                       maxLines: 5,
                       inputFormatters: [LengthLimitingTextInputFormatter(2000)],
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(hintText: 'Write a message'),
+                      decoration: InputDecoration(hintText: tr('Write a message')),
                     ),
                   ),
                 ),
                 const SizedBox(width: 10),
-                ActionButton(label: 'Send', onPressed: _send),
+                ActionButton(label: tr('Send'), onPressed: _send),
               ],
             ),
           ),
@@ -278,7 +283,7 @@ class _Bubble extends StatelessWidget {
               children: [
                 Text(
                   message.body,
-                  semanticsLabel: '${isMine ? 'You' : 'They'}: ${message.body}',
+                  semanticsLabel: isMine ? tr('You: {0}', [message.body]) : tr('They: {0}', [message.body]),
                   style: TextStyle(color: front),
                 ),
                 Text(clock(message.createdAt), style: TextStyle(color: front, fontSize: 12)),
