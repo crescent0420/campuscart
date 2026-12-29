@@ -84,7 +84,7 @@ wait_for('Find what you need on campus')
 step("the phone's back button goes back")
 
 tap('Sell')
-wait_for('Password')
+wait_for('Forgot password')
 picture('3-sign-in')
 step('selling asks a guest to sign in')
 

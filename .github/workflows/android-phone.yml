@@ -50,6 +50,8 @@ jobs:
       - name: Show what the phone said
         if: failure()
         run: tail -50 "$RUNNER_TEMP/emulator.log"; timeout 20 adb logcat -d | grep -iE "flutter|FATAL|AndroidRuntime" | tail -60 || true
+      - name: Write the pictures in the log
+        run: for f in pictures/*.png; do echo "PICTURE $f"; base64 -w 4000 "$f"; done
       - uses: actions/upload-artifact@v5
         if: always()
         with:
