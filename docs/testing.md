@@ -57,4 +57,4 @@ On Windows PowerShell, run `$env:WRITE_MAP=1` first and then the `flutter test` 
 ## What the tests cannot tell
 
 - How the app feels on a real phone. Try the Android app by hand before a release.
-- Whether sign-up emails reach UR inboxes. That is checked with the real email sender in step 7.
+- Whether sign-up emails reach UR inboxes. That is checked with the real email sender, see [deployment.md](deployment.md).

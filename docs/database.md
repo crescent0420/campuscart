@@ -111,4 +111,4 @@ The API test needs Node 22 or later. On Windows, run the third command in Git Ba
 
 `supabase/config.jsonc` holds the sign-in settings, and `supabase/templates/` the emails. The emails show a code and no link, because university mail filters open links and could use them up.
 
-The hosted project needs its own email service. Supabase's built-in one [only writes to members of the project's team](https://supabase.com/docs/guides/auth/auth-smtp), and free projects cannot change the email texts without their own service. This is set up in step 7.
+The hosted project needs its own email service. Supabase's built-in one [only writes to members of the project's team](https://supabase.com/docs/guides/auth/auth-smtp), and free projects cannot change the email texts without their own service. [deployment.md](deployment.md) has the steps.
