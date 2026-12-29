@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 class ChatsScreen extends StatelessWidget {
   const ChatsScreen({super.key});
@@ -18,17 +19,17 @@ class ChatsScreen extends StatelessWidget {
     final chats = inbox.conversations;
 
     return AppPage(
-      title: 'Chats',
+      title: tr('Chats'),
       hasWayBack: false,
       child: me == null || (chats == null && inbox.error == null)
           ? const Waiting()
           : chats == null
           ? ErrorNote(error: inbox.error!, onRetry: inbox.refresh)
           : chats.isEmpty
-          ? const EmptyNote(
+          ? EmptyNote(
               icon: Icons.chat_bubble_outline,
-              title: 'No chats yet',
-              text: 'Open an item and write to the seller. Buyers who write to you appear here too.',
+              title: tr('No chats yet'),
+              text: tr('Open an item and write to the seller. Buyers who write to you appear here too.'),
             )
           : RefreshIndicator(
               onRefresh: inbox.refresh,
@@ -70,7 +71,7 @@ class _ChatLine extends StatelessWidget {
                       style: TextStyle(fontSize: 16, fontWeight: isUnread ? FontWeight.w800 : FontWeight.w600),
                     ),
                     Text(
-                      chat.listing?.title ?? 'Item no longer available',
+                      chat.listing?.title ?? tr('Item no longer available'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: colors.onSurfaceVariant),
@@ -88,13 +89,21 @@ class _ChatLine extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(ago(chat.lastMessageAt!), style: TextStyle(color: colors.onSurfaceVariant)),
-                  if (isUnread)
-                    const Padding(padding: EdgeInsets.only(top: 6), child: StatusLabel('New', isGood: true)),
-                ],
+              // Long dates and large text take a second line, never the whole width.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 110),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      ago(chat.lastMessageAt!),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                    if (isUnread)
+                      Padding(padding: EdgeInsets.only(top: 6), child: StatusLabel(tr('Unread'), isGood: true)),
+                  ],
+                ),
               ),
             ],
           ),

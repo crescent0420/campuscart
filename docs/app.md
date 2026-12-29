@@ -34,6 +34,16 @@ New members are never admins. To try the admin pages locally, open the database 
 - A page loads its data again when you come back to it from another page.
 - Photos are made smaller on the phone before they are sent, to save data.
 - Colours follow the light or dark setting of the device, until somebody uses the sun or moon button at the top. That choice is kept on the device (`lib/core/look.dart`).
+- The app speaks English, French and Kinyarwanda. It follows the language of the device, until somebody chooses one with the button at the top.
+
+## Three languages
+
+Every sentence goes through `tr('...')` in `lib/core/words.dart`. The English sentence is the key, and the translations are in `assets/words/fr.json` and `assets/words/rw.json`. `{0}` and `{1}` stand for names and numbers and must stay in every translation.
+
+- **Correct a translation:** change the text on the right in one of these files.
+- **Write a new sentence:** put it in `tr('...')` and add it to both files. `flutter test test/words_test.dart` lists every sentence that is missing or no longer used, and `test/fits_everyone_test.dart` opens every page in every language on a small phone.
+- **Words from members** (titles, messages, names) and categories that an admin adds later stay as they were written.
+- The emails about offers and messages have their sentences in `supabase/functions/send-emails/write.ts`. The emails with a code for sign-up or a new password are in English.
 
 ## Packages
 
@@ -42,6 +52,7 @@ New members are never admins. To try the admin pages locally, open the database 
 | `supabase_flutter` | The official Supabase package: sign-in, data, photos and live chat |
 | `go_router` | Page addresses, made by the Flutter team |
 | `image_picker` | Choosing photos and making them smaller, made by the Flutter team |
+| `cupertino_ui` | The menu for copy and paste on iPhones, in the three languages. It is the iPhone half of `material_ui`, which already needs it |
 | `material_ui` | Buttons, forms and menus. The Flutter team moved them out of Flutter into this package |
 
 The font is Hanken Grotesk, under the SIL Open Font License. It is inside the app, so nothing is loaded from Google.

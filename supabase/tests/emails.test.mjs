@@ -94,17 +94,18 @@ before(async () => {
 });
 after(() => server?.kill());
 
-test('B18: the seller gets one email about a new offer', async () => {
+test('U3, B18: the seller gets one email in Kinyarwanda about a new offer', async () => {
   const { seller, buyer, listing } = people;
+  await request('PATCH', `/rest/v1/profiles?id=eq.${seller.id}`, { as: seller, body: { language: 'rw' } });
   await act('make_offer', buyer, { listing_id: listing, amount_rwf: 4500 });
   assert.deepEqual(await send(), { due: 1, sent: 1 });
   assert.deepEqual(await send(), { due: 0, sent: 0 });
 
   const [mail, ...more] = await mailsTo(seller);
   assert.equal(more.length, 0);
-  assert.equal(mail.Subject, 'New offer for Desk lamp');
+  assert.equal(mail.Subject, 'Igiciro gishya cyatanzwe kuri Desk lamp');
   assert.equal(mail.From.Name, 'CampusCart');
-  assert.match(mail.Text, /offers RWF 4,500 for Desk lamp\. Your price is RWF 5,000\./);
+  assert.match(mail.Text, /aratanga RWF 4,500 kuri Desk lamp\. Igiciro cyawe ni RWF 5,000\./);
   assert.ok(mail.HTML.includes(`href="https://campuscart.test/listing/${listing}"`));
   assert.ok(!mail.HTML.includes('<a href=x>'), 'a name cannot add a link');
   assert.ok(!(mail.HTML + mail.Text).includes(buyer.email), 'B13: the address of the other person stays private');
@@ -112,13 +113,14 @@ test('B18: the seller gets one email about a new offer', async () => {
 
 test('B18: an unread message is emailed after 5 minutes, without its text', async () => {
   const { seller, buyer, listing } = people;
+  await request('PATCH', `/rest/v1/profiles?id=eq.${seller.id}`, { as: seller, body: { language: 'fr' } });
   const chat = await act('open_conversation', buyer, { listing_id: listing });
   await act('send_message', buyer, { conversation_id: chat, body: 'Can we meet at noon?' });
   assert.deepEqual(await send(), { due: 0, sent: 0 });
   sql(`update private.emails set send_after = send_after - interval '5 minutes' where conversation_id = '${chat}'`);
   assert.deepEqual(await send(), { due: 1, sent: 1 });
 
-  const mail = (await mailsTo(seller)).find(({ Subject }) => Subject === 'New message about Desk lamp');
+  const mail = (await mailsTo(seller)).find(({ Subject }) => Subject === 'Nouveau message sur Desk lamp');
   assert.ok(mail.HTML.includes(`href="https://campuscart.test/chats/${chat}"`));
   assert.ok(!mail.Text.includes('noon'));
   assert.equal((await mailsTo(buyer)).length, 0, 'the writer gets none');

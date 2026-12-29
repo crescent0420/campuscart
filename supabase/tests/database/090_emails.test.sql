@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(28);
 create temp table t as select tests.new_member('Seller') as seller, tests.new_member('Buyer') as buyer,
   tests.new_member('Demo', 'demo-aline@example.com') as demo;
 alter table t add item uuid, add demo_item uuid, add chat uuid, add offer uuid;
@@ -84,6 +84,9 @@ select is(pg_temp.send(), 0::bigint, 'B18: a message read in time is not emailed
 select tests.act_as((select seller from t));
 select lives_ok($$update public.profiles set wants_updates = false where id = (select seller from t)$$, 'U2, B18: members turn the emails off');
 select is((select wants_updates from public.my_account()), false, 'U2: and see their choice');
+select lives_ok($$update public.profiles set language = 'rw' where id = (select seller from t)$$, 'U3, B18: the app saves the language of the emails');
+select is((select language from public.my_account()), 'rw', 'U3: and reads it back');
+select throws_ok($$update public.profiles set language = 'xx' where id = (select seller from t)$$, '23514', null, 'U3: only the three languages');
 select throws_ok('select wants_updates from public.profiles', '42501', null, 'nobody else sees it');
 select tests.act_as((select buyer from t));
 update t set offer = public.make_offer(item, 4700);

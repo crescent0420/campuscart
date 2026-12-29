@@ -32,7 +32,7 @@ Helpers live in a `private` schema that the Supabase API does not serve.
 | Table | Visitor | Member | Admin |
 | --- | --- | --- | --- |
 | campuses, categories | read | read | read, add, edit, switch off |
-| profiles | read name, photo, campus, totals | same, and edit their own name, photo, campus, and emails on or off | same as member |
+| profiles | read name, photo, campus, totals | same, and edit their own name, photo, campus, language, and emails on or off | same as member |
 | listings | read items on sale | also their own, and items they offered on or chatted about. Edit their own | read all |
 | listing_photos, price_changes | read if they can read the listing | same | same |
 | saved_listings, blocks | | their own: read, add, delete | same as member |

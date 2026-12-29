@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import '../widgets/scope.dart';
+import '../core/words.dart';
 
 /// The four main pages with their menu: at the bottom on phones, at the top
 /// on wide screens. "Sell" opens on top of the page you are on.
@@ -34,6 +35,7 @@ class _ShellState extends State<Shell> with RouteAware {
   @override
   void didPopNext() => setState(() => _visits++);
 
+  /// In English, because the language can change while the app is open.
   static const _tabs = [
     (Icons.storefront_outlined, Icons.storefront, 'Browse'),
     (Icons.bookmark_outline, Icons.bookmark, 'Saved'),
@@ -62,7 +64,7 @@ class _ShellState extends State<Shell> with RouteAware {
     Widget icon(IconData data, String label) => label == 'Chats' && unread > 0
         ? Badge(
             label: ExcludeSemantics(child: Text('$unread')),
-            child: Icon(data, semanticLabel: '$unread unread'),
+            child: Icon(data, semanticLabel: tr('{0} unread', [unread])),
           )
         : Icon(data);
 
@@ -77,9 +79,9 @@ class _ShellState extends State<Shell> with RouteAware {
                 child: BrandRow(
                   menu: [
                     for (final (index, (_, _, label)) in _tabs.indexed) ...[
-                      if (index == _sellAt) _MenuItem('Sell', false, () => _open(context, _sellAt)),
+                      if (index == _sellAt) _MenuItem(tr('Sell'), false, () => _open(context, _sellAt)),
                       _MenuItem(
-                        label,
+                        tr(label),
                         index == shell.currentIndex,
                         () => _open(context, index >= _sellAt ? index + 1 : index),
                         count: label == 'Chats' ? unread : 0,
@@ -108,8 +110,8 @@ class _ShellState extends State<Shell> with RouteAware {
           onDestinationSelected: (place) => _open(context, place),
           destinations: [
             for (final (index, (outline, filled, label)) in _tabs.indexed) ...[
-              if (index == _sellAt) const NavigationDestination(icon: Icon(Icons.add_circle), label: 'Sell'),
-              NavigationDestination(icon: icon(outline, label), selectedIcon: icon(filled, label), label: label),
+              if (index == _sellAt) NavigationDestination(icon: Icon(Icons.add_circle), label: tr('Sell')),
+              NavigationDestination(icon: icon(outline, label), selectedIcon: icon(filled, label), label: tr(label)),
             ],
           ],
         ),
@@ -138,7 +140,7 @@ class _MenuItem extends StatelessWidget {
           child: Badge(
             isLabelVisible: count > 0,
             offset: const Offset(14, -8),
-            label: Text('$count', semanticsLabel: '$count unread'),
+            label: Text('$count', semanticsLabel: tr('{0} unread', [count])),
             child: Text(label, style: TextStyle(fontSize: 16, fontWeight: isOn ? FontWeight.w700 : FontWeight.w500)),
           ),
         ),

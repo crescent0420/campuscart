@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// The offers this member made as a buyer.
 class OffersScreen extends StatelessWidget {
@@ -14,15 +15,15 @@ class OffersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final Scope(:market, :session) = Scope.read(context);
     return AppPage(
-      title: 'My offers',
+      title: tr('My offers'),
       child: Loader(
         load: () => market.myOffers(session.id!),
         builder: (context, offers, reload) => offers.isEmpty
             ? EmptyNote(
                 icon: Icons.local_offer_outlined,
-                title: 'You made no offers yet',
-                text: 'Open an item and offer the price, less, or more.',
-                action: FilledButton(onPressed: () => context.go('/'), child: const Text('Browse items')),
+                title: tr('You made no offers yet'),
+                text: tr('Open an item and offer the price, less, or more.'),
+                action: FilledButton(onPressed: () => context.go('/'), child: Text(tr('Browse items'))),
               )
             : RefreshIndicator(
                 onRefresh: reload,
@@ -41,16 +42,16 @@ class OffersScreen extends StatelessWidget {
                             listing: offer.listing,
                             price: offer.amount,
                             below: Text(switch (offer.status) {
-                              'open' => 'Waiting for the seller, ${timeLeft(offer.expiresAt)} left',
-                              'accepted' => 'Accepted',
-                              'declined' => 'Declined',
-                              'withdrawn' => 'Withdrawn',
-                              _ => 'Expired without an answer',
+                              'open' => tr('Waiting for the seller, {0} left', [timeLeft(offer.expiresAt)]),
+                              'accepted' => tr('Accepted'),
+                              'declined' => tr('Declined'),
+                              'withdrawn' => tr('Withdrawn'),
+                              _ => tr('Expired without an answer'),
                             }),
                           ),
                           if (offer.isOpen)
                             ActionButton(
-                              label: 'Withdraw offer',
+                              label: tr('Withdraw offer'),
                               style: ActionStyle.text,
                               onPressed: () async {
                                 await market.withdrawOffer(offer.id);
@@ -60,7 +61,7 @@ class OffersScreen extends StatelessWidget {
                           if (offer.status == 'accepted')
                             TextButton(
                               onPressed: () => context.push('/me/sales'),
-                              child: const Text('Open the purchase'),
+                              child: Text(tr('Open the purchase')),
                             ),
                         ],
                       ),

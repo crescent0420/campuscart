@@ -9,6 +9,7 @@ import '../data/market.dart';
 import '../data/models.dart';
 import 'common.dart';
 import 'scope.dart';
+import '../core/words.dart';
 
 class PriceText extends StatelessWidget {
   const PriceText(this.price, {super.key, this.isLarge = false});
@@ -133,7 +134,7 @@ class ListingTile extends StatelessWidget {
           top: 4,
           right: 4,
           child: IconButton(
-            tooltip: isSaved ? 'Remove ${listing.title} from saved' : 'Save ${listing.title}',
+            tooltip: isSaved ? tr('Remove {0} from saved', [listing.title]) : tr('Save {0}', [listing.title]),
             style: IconButton.styleFrom(
               fixedSize: const Size.square(40),
               minimumSize: const Size.square(40),
@@ -317,7 +318,7 @@ class ListingLine extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item?.title ?? 'Item no longer available',
+                  item?.title ?? tr('Item no longer available'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium,
@@ -403,9 +404,12 @@ class Face extends StatelessWidget {
 /// Rule B12: before the first completed sale a member is simply new.
 String standing(Profile profile) => [
   if (profile.ratingAverage != null)
-    '${profile.ratingAverage!.toStringAsFixed(1)} from ${count(profile.ratingCount, 'rating')}',
-  if (profile.salesCount > 0) count(profile.salesCount, 'sale'),
-  if (profile.ratingAverage == null && profile.salesCount == 0) 'New member',
+    tr(profile.ratingCount == 1 ? '{0} from {1} rating' : '{0} from {1} ratings', [
+      profile.ratingAverage!.toStringAsFixed(1),
+      profile.ratingCount,
+    ]),
+  if (profile.salesCount > 0) count(profile.salesCount, '{0} sale', '{0} sales'),
+  if (profile.ratingAverage == null && profile.salesCount == 0) tr('New member'),
 ].join(', ');
 
 class MemberLine extends StatelessWidget {
@@ -437,7 +441,7 @@ class Stars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '$stars of 5 stars',
+    label: tr('{0} of 5 stars', [stars]),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -1,6 +1,8 @@
 /// The rows the app reads, as described in docs/api.md.
 library;
 
+import '../core/words.dart';
+
 typedef Json = Map<String, dynamic>;
 
 DateTime? _time(Object? value) => value == null ? null : DateTime.parse(value as String);
@@ -17,6 +19,7 @@ class Account {
     required this.role,
     this.suspendedAt,
     this.wantsUpdates = true,
+    this.language = 'en',
   });
 
   Account.fromJson(Json json)
@@ -24,7 +27,8 @@ class Account {
       fullName = json['full_name'],
       role = json['role'],
       suspendedAt = _time(json['suspended_at']),
-      wantsUpdates = json['wants_updates'] ?? true;
+      wantsUpdates = json['wants_updates'] ?? true,
+      language = json['language'] ?? 'en';
 
   final String id;
   final String fullName;
@@ -33,6 +37,9 @@ class Account {
 
   /// Emails about new offers and unread messages.
   final bool wantsUpdates;
+
+  /// The language of those emails.
+  final String language;
 
   bool get isAdmin => role == 'admin' && suspendedAt == null;
   bool get isSuspended => suspendedAt != null;
@@ -52,6 +59,10 @@ class Choice {
   final String name;
   final bool isActive;
   final int position;
+
+  /// The name for buyers and sellers. A name that an admin added later has no
+  /// translation and stays as it is.
+  String get label => tr(name);
 }
 
 class Profile {
@@ -96,15 +107,22 @@ enum Condition {
   fair('fair', 'Fair'),
   worn('worn', 'Worn');
 
-  const Condition(this.code, this.label);
+  const Condition(this.code, this._label);
   final String code;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   /// Everything that is not new is used, also when it looks like new.
   static final used = values.where((c) => c.isUsed).toSet();
   bool get isUsed => this != isNew;
-  String get kind => isUsed ? 'Used' : 'New';
-  String get fullLabel => isUsed ? 'Used, ${label.toLowerCase()}' : label;
+  String get kind => tr(isUsed ? 'Used' : 'New');
+  String get fullLabel => switch (this) {
+    isNew => tr('New'),
+    likeNew => tr('Used, like new'),
+    good => tr('Used, good'),
+    fair => tr('Used, fair'),
+    worn => tr('Used, worn'),
+  };
 
   static Condition of(String code) => values.firstWhere((c) => c.code == code);
 }
@@ -117,9 +135,10 @@ enum ListingStatus {
   expired('expired', 'Expired'),
   removed('removed', 'Removed');
 
-  const ListingStatus(this.code, this.label);
+  const ListingStatus(this.code, this._label);
   final String code;
-  final String label;
+  final String _label;
+  String get label => tr(_label);
 
   static ListingStatus of(String code) => values.firstWhere((s) => s.code == code);
 }
@@ -149,7 +168,7 @@ class Listing {
       sellerId = json['seller_id'] ?? '',
       categoryId = json['category_id'] ?? '',
       campusId = json['campus_id'] ?? '',
-      categoryName = json['category']?['name'] ?? '',
+      _categoryName = json['category']?['name'] ?? '',
       campusName = json['campus']?['name'] ?? '',
       createdAt = _time(json['created_at']),
       expiresAt = _time(json['expires_at']),
@@ -174,7 +193,8 @@ class Listing {
   final String sellerId;
   final String categoryId;
   final String campusId;
-  final String categoryName;
+  final String _categoryName;
+  String get categoryName => tr(_categoryName);
   final String campusName;
   final DateTime? createdAt;
   final DateTime? expiresAt;
@@ -337,10 +357,10 @@ class Report {
 
   /// What the report is about, in a few words.
   String get about => switch (this) {
-    Report(:final listing?) => 'Listing: ${listing.title}',
-    Report(:final member?) => 'Member: ${member.fullName}',
-    Report(sale: _?) => 'A sale',
-    _ => 'A chat',
+    Report(:final listing?) => tr('Listing: {0}', [listing.title]),
+    Report(:final member?) => tr('Member: {0}', [member.fullName]),
+    Report(sale: _?) => tr('A sale'),
+    _ => tr('A chat'),
   };
 }
 
@@ -387,10 +407,10 @@ class AdminAction {
   final DateTime createdAt;
 
   String get label => switch (action) {
-    'remove_listing' => 'Removed a listing',
-    'suspend_member' => 'Suspended a member',
-    'restore_member' => 'Restored a member',
-    'uphold_report' => 'Agreed with a report',
-    _ => 'Dismissed a report',
+    'remove_listing' => tr('Removed a listing'),
+    'suspend_member' => tr('Suspended a member'),
+    'restore_member' => tr('Restored a member'),
+    'uphold_report' => tr('Agreed with a report'),
+    _ => tr('Dismissed a report'),
   };
 }

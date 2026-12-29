@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../core/messages.dart';
 import '../data/market.dart';
+import '../core/words.dart';
 
 /// Lets the person choose photos and makes them smaller, so that uploads are
 /// quick and cheap: at most [longestSide] pixels on the longest side.
@@ -41,6 +42,6 @@ NewPhoto readPhoto(Uint8List bytes) {
       ? 'image/png'
       : startsWith('RIFF'.codeUnits) && startsWith('WEBP'.codeUnits, 8)
       ? 'image/webp'
-      : throw const Refusal('Use a JPG, PNG or WebP photo.');
+      : throw Refusal(tr('Use a JPG, PNG or WebP photo.'));
   return NewPhoto(bytes, type);
 }

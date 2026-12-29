@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 class SavedScreen extends StatelessWidget {
   const SavedScreen({super.key});
@@ -12,7 +13,7 @@ class SavedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     return AppPage(
-      title: 'Saved',
+      title: tr('Saved'),
       hasWayBack: false,
       // The tab keeps its state, so load again each time it is opened.
       child: Loader(
@@ -21,9 +22,9 @@ class SavedScreen extends StatelessWidget {
         builder: (context, saved, reload) => saved.isEmpty
             ? EmptyNote(
                 icon: Icons.bookmark_outline,
-                title: 'Nothing saved yet',
-                text: 'Tap the bookmark on an item to keep it here on all your devices.',
-                action: FilledButton(onPressed: () => context.go('/'), child: const Text('Browse items')),
+                title: tr('Nothing saved yet'),
+                text: tr('Tap the bookmark on an item to keep it here on all your devices.'),
+                action: FilledButton(onPressed: () => context.go('/'), child: Text(tr('Browse items'))),
               )
             : RefreshIndicator(
                 onRefresh: reload,
@@ -39,7 +40,7 @@ class SavedScreen extends StatelessWidget {
                         listing: listing,
                         below: listing == null || listing.isOnSale ? null : StatusLabel(listing.shownStatus.label),
                         trailing: IconButton(
-                          tooltip: 'Remove from saved',
+                          tooltip: tr('Remove from saved'),
                           icon: const Icon(Icons.bookmark_remove_outlined),
                           onPressed: () => attempt(context, () async {
                             await scope.market.unsave(id);

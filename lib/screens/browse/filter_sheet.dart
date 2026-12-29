@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/market.dart';
 import '../../data/models.dart';
+import '../../core/words.dart';
 
 /// Campus, condition, price and order. Closes with the new [Search].
 class FilterSheet extends StatefulWidget {
@@ -59,7 +60,7 @@ class _FilterSheetState extends State<FilterSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Order', style: title),
+          Text(tr('Order'), style: title),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -74,7 +75,7 @@ class _FilterSheetState extends State<FilterSheet> {
             ],
           ),
           const SizedBox(height: 20),
-          Text('Campus', style: title),
+          Text(tr('Campus'), style: title),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -82,14 +83,14 @@ class _FilterSheetState extends State<FilterSheet> {
             children: [
               for (final campus in widget.campuses)
                 ChoiceChip(
-                  label: Text(campus.name),
+                  label: Text(campus.label),
                   selected: _campusId == campus.id,
                   onSelected: (isOn) => setState(() => _campusId = isOn ? campus.id : null),
                 ),
             ],
           ),
           const SizedBox(height: 20),
-          Text('Condition', style: title),
+          Text(tr('Condition'), style: title),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -105,16 +106,16 @@ class _FilterSheetState extends State<FilterSheet> {
             ],
           ),
           const SizedBox(height: 20),
-          Text('Price', style: title),
+          Text(tr('Price'), style: title),
           const SizedBox(height: 12),
-          Row(children: [price(_min, 'From'), const SizedBox(width: 12), price(_max, 'To')]),
+          Row(children: [price(_min, tr('From')), const SizedBox(width: 12), price(_max, tr('To'))]),
           const SizedBox(height: 24),
           Row(
             children: [
-              TextButton(onPressed: () => _close(clear: true), child: const Text('Clear')),
+              TextButton(onPressed: () => _close(clear: true), child: Text(tr('Clear'))),
               const SizedBox(width: 12),
               Expanded(
-                child: FilledButton(onPressed: _close, child: const Text('Show items')),
+                child: FilledButton(onPressed: _close, child: Text(tr('Show items'))),
               ),
             ],
           ),

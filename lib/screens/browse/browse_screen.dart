@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/market_widgets.dart';
 import '../../widgets/scope.dart';
 import 'filter_sheet.dart';
+import '../../core/words.dart';
 
 class BrowseScreen extends StatefulWidget {
   const BrowseScreen({super.key});
@@ -179,11 +180,11 @@ class _BrowseScreenState extends State<BrowseScreen> {
             if (session.account?.isSuspended ?? false)
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(side, 0, side, 16),
-                sliver: const SliverToBoxAdapter(
+                sliver: SliverToBoxAdapter(
                   child: Notice(
                     isBad: true,
                     icon: Icons.block,
-                    text: 'Your account is suspended. You can look around, but you cannot sell, offer or chat.',
+                    text: tr('Your account is suspended. You can look around, but you cannot sell, offer or chat.'),
                   ),
                 ),
               ),
@@ -246,7 +247,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   BrandRow(
                     actions: [
                       IconButton(
-                        tooltip: isSearchShown ? 'Close the search' : 'Search',
+                        tooltip: isSearchShown ? tr('Close the search') : tr('Search'),
                         icon: Icon(isSearchShown ? Icons.close : Icons.search),
                         onPressed: () => _openSearch(!isSearchShown),
                       ),
@@ -256,7 +257,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 Padding(
                   padding: EdgeInsets.only(top: isWide ? 0 : 18, bottom: isWide ? 16 : 10),
                   child: Heading(
-                    'Find what you need on campus',
+                    tr('Find what you need on campus'),
                     style: width >= 1100
                         ? text.displayMedium
                         : isWide
@@ -288,9 +289,9 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   child: Wrap(
                     spacing: 6,
                     children: [
-                      _kindChip('New and used', const {}),
-                      _kindChip('New', const {Condition.isNew}),
-                      _kindChip('Used', Condition.used),
+                      _kindChip(tr('New and used'), const {}),
+                      _kindChip(tr('New'), const {Condition.isNew}),
+                      _kindChip(tr('Used'), Condition.used),
                     ],
                   ),
                 ),
@@ -305,7 +306,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   Widget _filterButton(bool isWide) {
     final count = _search.filterCount;
-    final label = count == 0 ? 'Filter and sort' : 'Filter and sort ($count)';
+    final label = count == 0 ? tr('Filter and sort') : tr('Filter and sort ({0})', [count]);
     final press = _campuses.isEmpty ? null : _openFilters;
     if (isWide) return TextButton.icon(onPressed: press, icon: const Icon(Icons.tune, size: 20), label: Text(label));
     return IconButton(
@@ -336,14 +337,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
     textInputAction: TextInputAction.search,
     onSubmitted: (words) => _change(_search.withWords(words)),
     decoration: InputDecoration(
-      hintText: 'Search for a book, a lamp, a phone',
+      hintText: tr('Search for a book, a lamp, a phone'),
       prefixIcon: const Icon(Icons.search),
       suffixIcon: ListenableBuilder(
         listenable: _words,
         builder: (_, _) => _words.text.isEmpty
             ? const SizedBox.shrink()
             : IconButton(
-                tooltip: 'Clear the search',
+                tooltip: tr('Clear the search'),
                 icon: const Icon(Icons.close),
                 onPressed: () {
                   _words.clear();
@@ -360,10 +361,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
       scrollDirection: Axis.horizontal,
       padding: EdgeInsets.symmetric(horizontal: side),
       children: [
-        _CategoryTab('All', _search.categoryId == null, () => _change(_search.withCategory(null))),
+        _CategoryTab(tr('All'), _search.categoryId == null, () => _change(_search.withCategory(null))),
         for (final category in _categories)
           _CategoryTab(
-            category.name,
+            category.label,
             _search.categoryId == category.id,
             () => _change(_search.withCategory(category.id)),
           ),
@@ -376,21 +377,21 @@ class _BrowseScreenState extends State<BrowseScreen> {
     return isFiltered
         ? EmptyNote(
             icon: Icons.search_off,
-            title: 'Nothing matches',
-            text: 'Try fewer words or filters.',
+            title: tr('Nothing matches'),
+            text: tr('Try fewer words or filters.'),
             action: OutlinedButton(
               onPressed: () {
                 _words.clear();
                 _change(const Search());
               },
-              child: const Text('Show all items'),
+              child: Text(tr('Show all items')),
             ),
           )
         : EmptyNote(
             icon: Icons.sell_outlined,
-            title: 'Nothing is on sale yet',
-            text: 'Be the first: a book you finished or a lamp you no longer need.',
-            action: FilledButton(onPressed: () => context.push('/sell'), child: const Text('Sell something')),
+            title: tr('Nothing is on sale yet'),
+            text: tr('Be the first: a book you finished or a lamp you no longer need.'),
+            action: FilledButton(onPressed: () => context.push('/sell'), child: Text(tr('Sell something'))),
           );
   }
 }

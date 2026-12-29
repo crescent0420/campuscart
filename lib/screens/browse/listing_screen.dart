@@ -9,6 +9,7 @@ import '../../widgets/report_sheet.dart';
 import '../../widgets/scope.dart';
 import '../deals/offer_dialog.dart';
 import '../deals/offers_on_listing.dart';
+import '../../core/words.dart';
 
 typedef _Page = ({Listing? listing, bool isSaved, bool isMyPurchase, List<Offer> offers});
 
@@ -44,12 +45,12 @@ class ListingScreen extends StatelessWidget {
         final listing = page.listing;
         if (listing == null) {
           return AppPage(
-            title: 'Item',
+            title: tr('Item'),
             child: EmptyNote(
               icon: Icons.sell_outlined,
-              title: 'This item is not here any more',
-              text: 'It may be sold, hidden or expired.',
-              action: FilledButton(onPressed: () => context.go('/'), child: const Text('Browse items')),
+              title: tr('This item is not here any more'),
+              text: tr('It may be sold, hidden or expired.'),
+              action: FilledButton(onPressed: () => context.go('/'), child: Text(tr('Browse items'))),
             ),
           );
         }
@@ -102,7 +103,7 @@ class _ListingPage extends StatelessWidget {
       actions: [
         if (!isMine)
           IconButton(
-            tooltip: page.isSaved ? 'Remove from saved' : 'Save this item',
+            tooltip: page.isSaved ? tr('Remove from saved') : tr('Save this item'),
             icon: Icon(page.isSaved ? Icons.bookmark : Icons.bookmark_outline),
             onPressed: () => withSignIn(context, () async {
               page.isSaved ? await market.unsave(listing.id) : await market.save(session.id!, listing.id);
@@ -110,21 +111,21 @@ class _ListingPage extends StatelessWidget {
             }),
           ),
         PopupMenuButton<VoidCallback>(
-          tooltip: 'More',
+          tooltip: tr('More'),
           onSelected: (choice) => choice(),
           itemBuilder: (_) => [
             if (!isMine)
               PopupMenuItem(
                 value: () => withSignIn(
                   context,
-                  () => showReportSheet(context, about: 'listing', id: listing.id, what: 'this listing'),
+                  () => showReportSheet(context, about: 'listing', id: listing.id, what: tr('this listing')),
                 ),
-                child: const Text('Report this listing'),
+                child: Text(tr('Report this listing')),
               ),
             if ((session.account?.isAdmin ?? false) &&
                 !{ListingStatus.sold, ListingStatus.removed}.contains(listing.status))
-              PopupMenuItem(value: () => _remove(context), child: const Text('Remove as admin')),
-            if (isMine) PopupMenuItem(value: reload, child: const Text('Refresh')),
+              PopupMenuItem(value: () => _remove(context), child: Text(tr('Remove as admin'))),
+            if (isMine) PopupMenuItem(value: reload, child: Text(tr('Refresh'))),
           ],
         ),
       ],
@@ -163,9 +164,9 @@ class _ListingPage extends StatelessWidget {
     final market = Scope.read(context).market;
     final reason = await askReason(
       context,
-      title: 'Remove this listing?',
-      text: 'It disappears for everyone and cannot come back. A reserved sale is cancelled.',
-      yes: 'Remove listing',
+      title: tr('Remove this listing?'),
+      text: tr('It disappears for everyone and cannot come back. A reserved sale is cancelled.'),
+      yes: tr('Remove listing'),
     );
     if (reason == null || !context.mounted) return;
     await attempt(context, () async {
@@ -216,7 +217,7 @@ class _PhotosState extends State<_Photos> {
                         shown,
                         key: ValueKey(shown),
                         fit: BoxFit.contain,
-                        label: 'Photo ${_shown + 1} of ${paths.length}: ${widget.listing.title}',
+                        label: tr('Photo {0} of {1}: {2}', [_shown + 1, paths.length, widget.listing.title]),
                       ),
                     ),
                   ),
@@ -237,7 +238,7 @@ class _PhotosState extends State<_Photos> {
                     child: Semantics(
                       button: true,
                       selected: index == _shown,
-                      label: 'Show photo ${index + 1}',
+                      label: tr('Show photo {0}', [index + 1]),
                       child: InkWell(
                         onTap: () => setState(() => _shown = index),
                         child: Container(
@@ -305,21 +306,21 @@ class _Details extends StatelessWidget {
         const SizedBox(height: 20),
         Column(
           children: [
-            _Fact('Condition', listing.condition.fullLabel),
-            _Fact('Known faults', listing.faults.isEmpty ? 'None mentioned' : listing.faults),
-            _Fact('Category', listing.categoryName),
-            _Fact('Campus', listing.campusName),
-            _Fact('Meeting place', listing.meetingPlace),
-            _Fact('Posted', ago(listing.createdAt!)),
+            _Fact(tr('Condition'), listing.condition.fullLabel),
+            _Fact(tr('Known faults'), listing.faults.isEmpty ? tr('None mentioned') : listing.faults),
+            _Fact(tr('Category'), listing.categoryName),
+            _Fact(tr('Campus'), listing.campusName),
+            _Fact(tr('Meeting place'), listing.meetingPlace),
+            _Fact(tr('Posted'), ago(listing.createdAt!)),
           ],
         ),
         if (!isMine && listing.seller != null) ...[
           const SizedBox(height: 16),
           MemberLine(listing.seller!),
           const SizedBox(height: 16),
-          const Notice(
+          Notice(
             icon: Icons.handshake_outlined,
-            text: 'Meet in a public place on campus. Check the item before you pay.',
+            text: tr('Meet in a public place on campus. Check the item before you pay.'),
           ),
         ],
       ],
@@ -369,14 +370,16 @@ class _PriceHistory extends StatelessWidget {
                   change.newPrice < change.oldPrice ? Icons.south_east : Icons.north_east,
                   size: 16,
                   color: muted.color,
-                  semanticLabel: change.newPrice < change.oldPrice ? 'Went down' : 'Went up',
+                  semanticLabel: change.newPrice < change.oldPrice ? tr('Went down') : tr('Went up'),
                 ),
                 const SizedBox(width: 6),
-                Flexible(child: Text('Was ${money(change.oldPrice)} until ${shortDate(change.at)}', style: muted)),
+                Flexible(
+                  child: Text(tr('Was {0} until {1}', [money(change.oldPrice), shortDate(change.at)]), style: muted),
+                ),
               ],
             ),
           ),
-        if (changes.length > 3) Text('${changes.length} price changes in total', style: muted),
+        if (changes.length > 3) Text(tr('{0} price changes in total', [changes.length]), style: muted),
       ],
     );
   }
@@ -402,13 +405,20 @@ class _BuyerPart extends StatelessWidget {
           Notice(
             text: isMyPurchase
                 ? (listing.status == ListingStatus.sold
-                      ? 'You bought this item.'
-                      : 'The seller accepted your offer. Follow the handover under Sales and purchases.')
-                : 'This item is ${listing.shownStatus.label.toLowerCase()}.',
+                      ? tr('You bought this item.')
+                      : tr('The seller accepted your offer. Follow the handover under Sales and purchases.'))
+                : switch (listing.shownStatus) {
+                    ListingStatus.reserved => tr('This item is reserved.'),
+                    ListingStatus.sold => tr('This item is sold.'),
+                    ListingStatus.hidden => tr('This item is hidden.'),
+                    ListingStatus.expired => tr('This item is expired.'),
+                    ListingStatus.removed => tr('This item is removed.'),
+                    ListingStatus.onSale => tr('This item is on sale.'),
+                  },
           ),
           if (isMyPurchase) ...[
             const SizedBox(height: 12),
-            FilledButton(onPressed: () => context.push('/me/sales'), child: const Text('Open the purchase')),
+            FilledButton(onPressed: () => context.push('/me/sales'), child: Text(tr('Open the purchase'))),
           ],
         ],
       );
@@ -420,15 +430,15 @@ class _BuyerPart extends StatelessWidget {
         if (open != null) ...[
           Notice(
             icon: Icons.local_offer_outlined,
-            text: 'You offered ${money(open.amount)}. The seller has ${timeLeft(open.expiresAt)} to answer.',
+            text: tr('You offered {0}. The seller has {1} to answer.', [money(open.amount), timeLeft(open.expiresAt)]),
           ),
           const SizedBox(height: 12),
           ActionButton(
-            label: 'Withdraw offer',
+            label: tr('Withdraw offer'),
             style: ActionStyle.outlined,
             onPressed: () async {
               await market.withdrawOffer(open.id);
-              if (context.mounted) showNote(context, 'Offer withdrawn');
+              if (context.mounted) showNote(context, tr('Offer withdrawn'));
               await reload();
             },
           ),
@@ -450,12 +460,12 @@ class _BuyerButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final offer = ActionButton(
-      label: 'Make an offer',
+      label: tr('Make an offer'),
       onPressed: () => withSignIn(context, () async {
         final amount = await askAmount(context, listing.price);
         if (amount == null || !context.mounted) return;
         await Scope.read(context).market.makeOffer(listing.id, amount);
-        if (context.mounted) showNote(context, 'Offer sent. The seller has 48 hours to answer.');
+        if (context.mounted) showNote(context, tr('Offer sent. The seller has 48 hours to answer.'));
         await reload();
       }),
     );
@@ -483,7 +493,7 @@ class _ChatButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ActionButton(
-    label: 'Chat with the seller',
+    label: tr('Chat with the seller'),
     style: ActionStyle.outlined,
     onPressed: () => withSignIn(context, () async {
       final id = await Scope.read(context).market.openConversation(listing.id);
@@ -519,16 +529,16 @@ class _SellerPart extends StatelessWidget {
 
     Future<void> relist() async {
       await market.relist(listing.id);
-      if (context.mounted) showNote(context, 'Your item is on sale again');
+      if (context.mounted) showNote(context, tr('Your item is on sale again'));
       await reload();
     }
 
     Future<void> hide() async {
       final isSure = await confirm(
         context,
-        title: 'Hide this item?',
-        text: 'Buyers will not see it, and open offers are declined. You can show it again at any time.',
-        yes: 'Hide item',
+        title: tr('Hide this item?'),
+        text: tr('Buyers will not see it, and open offers are declined. You can show it again at any time.'),
+        yes: tr('Hide item'),
       );
       if (!isSure) return;
       await market.hide(listing.id);
@@ -540,12 +550,14 @@ class _SellerPart extends StatelessWidget {
       children: [
         Notice(
           text: switch (status) {
-            ListingStatus.onSale => 'This is your listing. It stays on sale for ${timeLeft(listing.expiresAt!)}.',
-            ListingStatus.reserved => 'Reserved. Follow the handover under Sales and purchases.',
-            ListingStatus.sold => 'Sold.',
-            ListingStatus.hidden => 'Hidden. Only you can see it.',
-            ListingStatus.expired => 'The 60 days are over, so buyers no longer see it.',
-            ListingStatus.removed => 'An admin removed this listing.',
+            ListingStatus.onSale => tr('This is your listing. It stays on sale for {0}.', [
+              timeLeft(listing.expiresAt!),
+            ]),
+            ListingStatus.reserved => tr('Reserved. Follow the handover under Sales and purchases.'),
+            ListingStatus.sold => tr('Sold.'),
+            ListingStatus.hidden => tr('Hidden. Only you can see it.'),
+            ListingStatus.expired => tr('The 60 days are over, so buyers no longer see it.'),
+            ListingStatus.removed => tr('An admin removed this listing.'),
           },
         ),
         const SizedBox(height: 12),
@@ -554,20 +566,20 @@ class _SellerPart extends StatelessWidget {
           runSpacing: 10,
           children: [
             if (status == ListingStatus.reserved || status == ListingStatus.sold)
-              FilledButton(onPressed: () => context.push('/me/sales'), child: const Text('Open the sale')),
+              FilledButton(onPressed: () => context.push('/me/sales'), child: Text(tr('Open the sale'))),
             if (status == ListingStatus.hidden)
-              ActionButton(label: 'Show it again', icon: Icons.visibility_outlined, onPressed: relist),
+              ActionButton(label: tr('Show it again'), icon: Icons.visibility_outlined, onPressed: relist),
             if (status == ListingStatus.expired && listing.status == ListingStatus.expired)
-              ActionButton(label: 'Renew for 60 days', icon: Icons.refresh, onPressed: relist),
+              ActionButton(label: tr('Renew for 60 days'), icon: Icons.refresh, onPressed: relist),
             if ({ListingStatus.onSale, ListingStatus.hidden, ListingStatus.expired}.contains(status))
               OutlinedButton.icon(
                 onPressed: () => context.push('/listing/${listing.id}/edit'),
                 icon: const Icon(Icons.edit_outlined, size: 20),
-                label: const Text('Edit'),
+                label: Text(tr('Edit')),
               ),
             if (status == ListingStatus.onSale)
               ActionButton(
-                label: 'Hide',
+                label: tr('Hide'),
                 icon: Icons.visibility_off_outlined,
                 style: ActionStyle.outlined,
                 onPressed: hide,

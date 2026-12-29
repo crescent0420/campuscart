@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/messages.dart';
+import '../core/words.dart';
 
 /// A page with a title and one column that stays readable on wide screens.
 class AppPage extends StatelessWidget {
@@ -68,7 +69,7 @@ class AppPage extends StatelessWidget {
       leading: context.canPop() || !hasWayBack
           ? null
           : IconButton(
-              tooltip: 'Browse items',
+              tooltip: tr('Browse items'),
               icon: const Icon(Icons.storefront_outlined),
               onPressed: () => context.go('/'),
             ),
@@ -205,9 +206,9 @@ class Waiting extends StatelessWidget {
   const Waiting({super.key});
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.all(48),
-    child: Center(child: CircularProgressIndicator(semanticsLabel: 'Loading')),
+    child: Center(child: CircularProgressIndicator(semanticsLabel: tr('Loading'))),
   );
 }
 
@@ -219,9 +220,9 @@ class ErrorNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyNote(
     icon: Icons.wifi_off_rounded,
-    title: 'This page did not load',
+    title: tr('This page did not load'),
     text: messageFor(error),
-    action: FilledButton(onPressed: onRetry, child: const Text('Try again')),
+    action: FilledButton(onPressed: onRetry, child: Text(tr('Try again'))),
   );
 }
 
@@ -388,7 +389,7 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
         title: Text(title),
         content: Text(text),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it as it is')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Keep it as it is'))),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
         ],
       ),
@@ -442,15 +443,15 @@ class _ReasonDialogState extends State<_ReasonDialog> {
               maxLength: 300,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Reason'),
-              validator: (value) => (value ?? '').trim().length < 3 ? 'Write at least 3 characters.' : null,
+              decoration: InputDecoration(labelText: tr('Reason')),
+              validator: (value) => (value ?? '').trim().length < 3 ? tr('Write at least 3 characters.') : null,
             ),
           ],
         ),
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Go back')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Go back'))),
       FilledButton(
         onPressed: () {
           if (_form.currentState!.validate()) Navigator.pop(context, _reason.text.trim());

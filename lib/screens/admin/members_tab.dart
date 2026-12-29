@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/scope.dart';
+import '../../core/words.dart';
 
 /// Finds members and suspends or restores them (A2).
 class MembersTab extends StatefulWidget {
@@ -26,12 +27,12 @@ class _MembersTabState extends State<MembersTab> {
       children: [
         TextField(
           textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(labelText: 'Find a member by name', prefixIcon: Icon(Icons.search)),
+          decoration: InputDecoration(labelText: tr('Find a member by name'), prefixIcon: Icon(Icons.search)),
           onSubmitted: (text) => setState(() => _search = text.trim()),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Only suspended members'),
+          title: Text(tr('Only suspended members')),
           value: _suspendedOnly,
           onChanged: (isOn) => setState(() => _suspendedOnly = isOn),
         ),
@@ -41,7 +42,7 @@ class _MembersTabState extends State<MembersTab> {
           builder: (context, members, reload) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (members.isEmpty) const Text('No members found.'),
+              if (members.isEmpty) Text(tr('No members found.')),
               for (final member in members)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -54,14 +55,14 @@ class _MembersTabState extends State<MembersTab> {
                       trailing: member.role == 'admin' || member.id == session.id
                           ? null
                           : ActionButton(
-                              label: member.suspendedAt == null ? 'Suspend' : 'Restore',
+                              label: member.suspendedAt == null ? tr('Suspend') : tr('Restore'),
                               style: ActionStyle.text,
                               onPressed: () => _change(member, reload),
                             ),
                     ),
                   ),
                 ),
-              if (members.length == 50) const Text('Showing the first 50. Search by name to find others.'),
+              if (members.length == 50) Text(tr('Showing the first 50. Search by name to find others.')),
             ],
           ),
         ),
@@ -70,10 +71,10 @@ class _MembersTabState extends State<MembersTab> {
   }
 
   static String _facts(MemberRow member) => [
-    if (member.role == 'admin') 'Admin',
-    if (member.suspendedAt != null) 'Suspended since ${shortDate(member.suspendedAt!)}',
-    count(member.salesCount, 'sale'),
-    if (member.openReports > 0) count(member.openReports, 'open report'),
+    if (member.role == 'admin') tr('Admin'),
+    if (member.suspendedAt != null) tr('Suspended since {0}', [shortDate(member.suspendedAt!)]),
+    count(member.salesCount, '{0} sale', '{0} sales'),
+    if (member.openReports > 0) count(member.openReports, '{0} open report', '{0} open reports'),
   ].join(', ');
 
   Future<void> _change(MemberRow member, Future<void> Function() reload) async {
@@ -81,11 +82,13 @@ class _MembersTabState extends State<MembersTab> {
     final isActive = member.suspendedAt == null;
     final reason = await askReason(
       context,
-      title: isActive ? 'Suspend ${member.fullName}?' : 'Restore ${member.fullName}?',
+      title: isActive ? tr('Suspend {0}?', [member.fullName]) : tr('Restore {0}?', [member.fullName]),
       text: isActive
-          ? 'Their listings are hidden, and they cannot sell, offer or chat. Sales not handed over yet are cancelled.'
-          : 'Their listings come back and they can sell, offer and chat again.',
-      yes: isActive ? 'Suspend' : 'Restore',
+          ? tr(
+              'Their listings are hidden, and they cannot sell, offer or chat. Sales not handed over yet are cancelled.',
+            )
+          : tr('Their listings come back and they can sell, offer and chat again.'),
+      yes: isActive ? tr('Suspend') : tr('Restore'),
     );
     if (reason == null) return;
     isActive ? await market.suspend(member.id, reason) : await market.restore(member.id, reason);

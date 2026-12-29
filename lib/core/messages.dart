@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'words.dart';
+
 /// What the app says when the backend refuses something. The codes are listed
 /// in docs/api.md.
 const refusals = {
@@ -45,7 +47,7 @@ const refusals = {
   'MEMBER_NOT_SUSPENDED': 'This member is not suspended.',
 };
 
-const _accountErrors = {
+const accountErrors = {
   'invalid_credentials': 'The email or password is wrong.',
   'email_not_confirmed': 'Confirm your email first. Enter the code we sent you.',
   'otp_expired': 'This code is wrong or too old. Check it, or ask for a new one.',
@@ -65,31 +67,33 @@ String messageFor(Object error) {
   }
   switch (error) {
     case PostgrestException(:final message, :final code):
-      return refusals[message] ??
-          switch (code) {
-            '23514' => 'Something in the form is too short, too long or out of range.',
-            '42501' => 'You cannot do this.',
-            _ => 'Something went wrong. Try again.',
-          };
+      return tr(
+        refusals[message] ??
+            switch (code) {
+              '23514' => 'Something in the form is too short, too long or out of range.',
+              '42501' => 'You cannot do this.',
+              _ => 'Something went wrong. Try again.',
+            },
+      );
     case AuthRetryableFetchException():
-      return 'No connection. Check your internet and try again.';
+      return tr('No connection. Check your internet and try again.');
     case AuthException(:final message, :final code):
-      return refusals[message] ?? _accountErrors[code] ?? 'Something went wrong. Try again.';
+      return tr(refusals[message] ?? accountErrors[code] ?? 'Something went wrong. Try again.');
     case StorageException(:final message):
-      if (message.contains('maximum allowed size')) return 'This photo is too large.';
-      if (message.contains('mime type')) return 'Use a JPG, PNG or WebP photo.';
-      return 'The photo could not be uploaded. Try again.';
+      if (message.contains('maximum allowed size')) return tr('This photo is too large.');
+      if (message.contains('mime type')) return tr('Use a JPG, PNG or WebP photo.');
+      return tr('The photo could not be uploaded. Try again.');
     case TimeoutException():
-      return 'No connection. Check your internet and try again.';
+      return tr('No connection. Check your internet and try again.');
     case Refusal(:final message):
       return message;
   }
   // The web and phones name connection errors differently, so look at the text.
   final text = error.toString();
   if (text.contains('ClientException') || text.contains('SocketException')) {
-    return 'No connection. Check your internet and try again.';
+    return tr('No connection. Check your internet and try again.');
   }
-  return 'Something went wrong. Try again.';
+  return tr('Something went wrong. Try again.');
 }
 
 /// An error whose text is already meant for the person.

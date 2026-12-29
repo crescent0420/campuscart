@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/look.dart';
+import '../core/words.dart';
 import '../data/inbox.dart';
 import '../data/market.dart';
 import '../data/session.dart';
 
-/// Hands the backend, the signed-in member, the chats and the look to every
-/// screen.
+/// Hands the backend, the signed-in member, the chats, the look and
+/// the language to every screen.
 class Scope extends InheritedNotifier<Listenable> {
   Scope({
     super.key,
@@ -14,6 +15,7 @@ class Scope extends InheritedNotifier<Listenable> {
     required this.session,
     required this.inbox,
     required this.look,
+    required this.tongue,
     required super.child,
   }) : super(notifier: Listenable.merge([session, inbox]));
 
@@ -21,6 +23,7 @@ class Scope extends InheritedNotifier<Listenable> {
   final Session session;
   final Inbox inbox;
   final Look look;
+  final Tongue tongue;
 
   /// Rebuilds the caller when the session or the chats change.
   static Scope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Scope>()!;

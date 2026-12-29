@@ -1,5 +1,6 @@
 import 'package:campuscart/app.dart';
 import 'package:campuscart/core/look.dart';
+import 'package:campuscart/core/words.dart';
 import 'package:campuscart/data/inbox.dart';
 import 'package:campuscart/data/market.dart';
 import 'package:campuscart/data/models.dart';
@@ -294,8 +295,14 @@ class FakeSession extends ChangeNotifier implements Session {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-App fakeApp(FakeMarket market, FakeSession session, {String start = '/', Look? look}) =>
-    App(market: market, session: session, inbox: Inbox(market, session), look: look ?? Look(), start: start);
+App fakeApp(FakeMarket market, FakeSession session, {String start = '/', Look? look, Tongue? tongue}) => App(
+  market: market,
+  session: session,
+  inbox: Inbox(market, session),
+  look: look ?? Look(),
+  tongue: tongue ?? Tongue(),
+  start: start,
+);
 
 /// Opens the app at [start] on a screen of this [size] and waits for the data.
 Future<void> openApp(
@@ -306,6 +313,7 @@ Future<void> openApp(
   Size size = const Size(390, 1400),
   double text = 1,
   Brightness brightness = Brightness.light,
+  Tongue? tongue,
 }) async {
   tester.view
     ..physicalSize = size
@@ -319,7 +327,7 @@ Future<void> openApp(
   await tester.pumpWidget(
     KeyedSubtree(
       key: UniqueKey(),
-      child: fakeApp(market, session, start: start),
+      child: fakeApp(market, session, start: start, tongue: tongue),
     ),
   );
   await settle(tester);
@@ -338,4 +346,13 @@ Future<void> tap(WidgetTester tester, Finder target) async {
   await tester.pump();
   await tester.tap(target);
   await settle(tester);
+}
+
+/// The app in this [language], and back in English for the next test. Reading
+/// the file with the words needs real time.
+Future<Tongue> speak(WidgetTester tester, Language language) async {
+  final tongue = Tongue();
+  await tester.runAsync(() => tongue.choose(language));
+  addTearDown(() => tongue.choose(Language.english));
+  return tongue;
 }
