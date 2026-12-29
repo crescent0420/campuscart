@@ -1,6 +1,6 @@
 # Putting CampusCart online
 
-Status: the website is at [campuscart-beige.vercel.app](https://campuscart-beige.vercel.app). Steps 1 to 5 below are done. The first admin, the daily check and the Android app are still to do.
+Status: the website is at [campuscart-ur.vercel.app](https://campuscart-ur.vercel.app). Steps 1 to 5 below are done. The first admin, the daily check and the Android app are still to do.
 
 | Part | Where | How it gets there | Cost |
 | --- | --- | --- | --- |
