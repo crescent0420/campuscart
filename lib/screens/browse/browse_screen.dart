@@ -167,49 +167,52 @@ class _BrowseScreenState extends State<BrowseScreen> {
     final side = pageSide(context);
     final isWide = MediaQuery.sizeOf(context).width >= wideScreen;
 
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      child: CustomScrollView(
-        controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(child: _header(side)),
-          if (session.account?.isSuspended ?? false)
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(side, 0, side, 16),
-              sliver: const SliverToBoxAdapter(
-                child: Notice(
-                  isBad: true,
-                  icon: Icons.block,
-                  text: 'Your account is suspended. You can look around, but you cannot sell, offer or chat.',
+    return PageName(
+      '',
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(child: _header(side)),
+            if (session.account?.isSuspended ?? false)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(side, 0, side, 16),
+                sliver: const SliverToBoxAdapter(
+                  child: Notice(
+                    isBad: true,
+                    icon: Icons.block,
+                    text: 'Your account is suspended. You can look around, but you cannot sell, offer or chat.',
+                  ),
                 ),
               ),
-            ),
-          if (_error != null)
-            SliverToBoxAdapter(
-              child: ErrorNote(error: _error!, onRetry: _refresh),
-            )
-          else if (_found.isEmpty && !_isLoading)
-            SliverToBoxAdapter(child: _nothing())
-          else
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(isWide ? side : 0, 0, isWide ? side : 0, 24),
-              sliver: SliverGrid.builder(
-                gridDelegate: listingGrid(context),
-                itemCount: _found.length,
-                itemBuilder: (_, index) {
-                  final item = _found[index];
-                  final isMine = item.sellerId == session.id;
-                  return ListingTile(
-                    item,
-                    isSaved: _saved.contains(item.id),
-                    onSave: isMine ? null : () => _toggleSaved(item),
-                  );
-                },
+            if (_error != null)
+              SliverToBoxAdapter(
+                child: ErrorNote(error: _error!, onRetry: _refresh),
+              )
+            else if (_found.isEmpty && !_isLoading)
+              SliverToBoxAdapter(child: _nothing())
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(isWide ? side : 0, 0, isWide ? side : 0, 24),
+                sliver: SliverGrid.builder(
+                  gridDelegate: listingGrid(context),
+                  itemCount: _found.length,
+                  itemBuilder: (_, index) {
+                    final item = _found[index];
+                    final isMine = item.sellerId == session.id;
+                    return ListingTile(
+                      item,
+                      isSaved: _saved.contains(item.id),
+                      onSave: isMine ? null : () => _toggleSaved(item),
+                    );
+                  },
+                ),
               ),
-            ),
-          if (_isLoading && _error == null) const SliverToBoxAdapter(child: Waiting()),
-        ],
+            if (_isLoading && _error == null) const SliverToBoxAdapter(child: Waiting()),
+          ],
+        ),
       ),
     );
   }

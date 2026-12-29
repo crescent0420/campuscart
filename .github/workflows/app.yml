@@ -33,6 +33,12 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: not-a-real-key
 
   browser:
+    # WebKit is the engine of Safari, and of every browser on an iPhone.
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    name: browser (${{ matrix.engine }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -58,11 +64,14 @@ jobs:
       - run: flutter build web --no-web-resources-cdn --dart-define-from-file=config/local.json
       - name: Install the browser
         working-directory: e2e
-        run: npm ci && npx playwright install --with-deps chromium
+        run: npm ci && npx playwright install --with-deps ${{ matrix.engine }}
       - name: Use the app as guests, members and admins
         working-directory: e2e
         run: npm test
+        env:
+          E2E_BROWSER: ${{ matrix.engine }}
       - name: Try the check of the live site on this one
+        if: matrix.engine == 'chromium'
         run: |
           node e2e/serve.js & sleep 1
           export SITE_URL=http://127.0.0.1:8080
@@ -72,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
-          name: browser-report
+          name: browser-report-${{ matrix.engine }}
           path: e2e/playwright-report
           retention-days: 7
 

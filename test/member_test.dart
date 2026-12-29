@@ -273,6 +273,7 @@ void main() {
       market.deliver(message('2', 'grace', 'Hello?'));
       await settle(tester);
       expect(find.text('Hello?'), findsOneWidget);
+      expect(tester.takeAnnouncements().single.message, 'Hello?', reason: 'screen readers say it');
       await tester.enterText(find.byType(TextField), 'Yes, it is.');
       await tap(tester, find.text('Send'));
       expect(market.calls, contains('send Yes, it is.'));

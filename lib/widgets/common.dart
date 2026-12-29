@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,7 @@ class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
     required this.title,
+    this.name,
     required this.child,
     this.actions = const [],
     this.width = 680,
@@ -28,6 +31,9 @@ class AppPage extends StatelessWidget {
   /// False on the main tabs, which have the menu.
   final bool hasWayBack;
   final String title;
+
+  /// What the page is called, when the name is not shown at the top.
+  final String? name;
   final Widget child;
   final List<Widget> actions;
   final double width;
@@ -35,7 +41,7 @@ class AppPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final page = _page(context);
+    final page = PageName(name ?? title, child: _page(context));
     if (!isOverPhoto) return page;
     return IconButtonTheme(
       data: IconButtonThemeData(
@@ -77,6 +83,33 @@ class AppPage extends StatelessWidget {
       child: Centered(width: width, child: child),
     ),
   );
+}
+
+/// The name on the browser's tab, which a screen reader says first, and which
+/// tells several open items apart.
+class PageName extends StatelessWidget {
+  const PageName(this.name, {super.key, required this.child});
+  final String name;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // Pages below this one stay alive with their tickers off. When this page
+    // shows again, they go on, and this builds again.
+    final isShown = TickerMode.valuesOf(context).enabled;
+    // Asking for the colour also builds this again after a switch between light
+    // and dark, which puts the plain app name on the tab.
+    final color = Theme.of(context).colorScheme.surface;
+    if (kIsWeb && isShown) {
+      SystemChrome.setApplicationSwitcherDescription(
+        ApplicationSwitcherDescription(
+          label: name.isEmpty ? 'CampusCart' : '$name - CampusCart',
+          primaryColor: color.toARGB32(),
+        ),
+      );
+    }
+    return child;
+  }
 }
 
 class Centered extends StatelessWidget {

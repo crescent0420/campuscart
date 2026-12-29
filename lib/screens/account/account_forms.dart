@@ -70,6 +70,7 @@ class _FormPageState extends State<_FormPage> {
   @override
   Widget build(BuildContext context) => AppPage(
     title: '',
+    name: widget.title,
     width: 440,
     child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),

@@ -79,12 +79,19 @@ class _ListingPage extends StatelessWidget {
     final session = scope.session;
     final isMine = listing.sellerId == session.id;
 
-    final details = _Details(page: page, listing: listing, reload: reload);
+    // Its own container, so a screen reader reads it line by line. Next to the
+    // photo, it would otherwise read the price after the description.
+    final details = Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: _Details(page: page, listing: listing, reload: reload),
+    );
     final isWide = _isWide(context);
     final photos = _Photos(listing: listing, isFullWidth: !isWide);
 
     return AppPage(
       title: '',
+      name: listing.title,
       width: 1080,
       isOverPhoto: !isWide,
       footer: isWide || isMine || !_canOffer(page)
