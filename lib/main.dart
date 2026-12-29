@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 import 'app.dart';
 import 'core/config.dart';
 import 'core/last_frame.dart';
+import 'core/look.dart';
 import 'data/inbox.dart';
 import 'data/market.dart';
 import 'data/session.dart';
@@ -34,7 +35,7 @@ Future<void> main() async {
   final market = Market(client);
   final session = Session(client);
   await session.refresh();
-  runApp(App(market: market, session: session, inbox: Inbox(market, session)));
+  runApp(App(market: market, session: session, inbox: Inbox(market, session), look: await Look.saved()));
 }
 
 /// Shown to developers who started the app without a config file.
