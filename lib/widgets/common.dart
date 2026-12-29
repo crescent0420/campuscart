@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,19 +114,54 @@ class PageName extends StatelessWidget {
   }
 }
 
+/// Keeps a page in one column. The mouse wheel also works over the empty
+/// sides, as people expect from a website.
 class Centered extends StatelessWidget {
   const Centered({super.key, required this.child, this.width = 680});
   final Widget child;
   final double width;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: width),
-      child: child,
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerSignal: (event) {
+      if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+      // The first to answer wins, so a list under the mouse scrolls only once.
+      GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+        final list = _listIn(context);
+        if (list == null) return;
+        // A chat starts at the bottom, so it counts the other way.
+        final isReversed = axisDirectionIsReversed(list.axisDirection);
+        list.position.pointerScroll(isReversed ? -event.scrollDelta.dy : event.scrollDelta.dy);
+      });
+    },
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: width),
+        child: child,
+      ),
     ),
   );
+
+  /// The first thing on the page that scrolls up and down.
+  static ScrollableState? _listIn(BuildContext context) {
+    ScrollableState? found;
+    void look(Element element) {
+      if (found != null) return;
+      if (element case StatefulElement(state: final ScrollableState list)
+          when axisDirectionToAxis(list.axisDirection) == Axis.vertical &&
+              list.position.hasContentDimensions &&
+              list.position.maxScrollExtent > 0) {
+        found = list;
+      } else {
+        element.visitChildren(look);
+      }
+    }
+
+    context.visitChildElements(look);
+    return found;
+  }
 }
 
 /// Tells pages when they are on top again. The router in app.dart feeds it.
