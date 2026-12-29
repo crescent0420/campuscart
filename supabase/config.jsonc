@@ -298,7 +298,8 @@
         "password_changed": {
           "enabled": true,
           "subject": "Your CampusCart password was changed",
-          "content_path": "./supabase/templates/password_changed.html"
+          // Unlike the templates above, this path starts in the supabase folder.
+          "content_path": "./templates/password_changed.html"
         }
       },
     },
