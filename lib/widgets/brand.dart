@@ -26,14 +26,15 @@ class BrandRow extends StatelessWidget {
     );
     return Row(
       children: [
-        if (menu.isEmpty)
-          const Expanded(child: name)
-        else ...[
-          const Flexible(child: name),
-          const SizedBox(width: 24),
-          ...menu,
-          const Spacer(),
-        ],
+        Expanded(
+          child: Row(
+            children: [
+              const Flexible(child: name),
+              if (menu.isNotEmpty) const SizedBox(width: 24),
+              ...menu,
+            ],
+          ),
+        ),
         ...actions,
         if (!Scope.of(context).session.isSignedIn)
           TextButton(onPressed: () => context.push('/sign-in'), child: const Text('Sign in')),

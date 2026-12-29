@@ -99,6 +99,12 @@ void main() {
     expect(find.text('New and used things, from students at your campus'), findsOneWidget);
   });
 
+  testWidgets('wide screens have "Sign in" at the right edge, above the search field', (tester) async {
+    await openApp(tester, market, session, size: const Size(1280, 800));
+    final edge = tester.getRect(find.byType(TextField)).right;
+    expect(tester.getRect(find.widgetWithText(TextButton, 'Sign in')).right, moreOrLessEquals(edge, epsilon: 1));
+  });
+
   testWidgets('an empty search says what to do', (tester) async {
     market.items = [];
     await open(tester);
