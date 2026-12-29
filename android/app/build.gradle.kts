@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The signing key is never in Git. The release workflow writes key.properties
+// from GitHub secrets. Without it, a release build gets the debug key.
+val signingKey = Properties()
+rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { signingKey.load(it) }
 
 android {
     namespace = "io.github.crescent0420.campuscart"
@@ -28,10 +35,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (!signingKey.isEmpty) {
+            create("release") {
+                storeFile = file(signingKey.getProperty("storeFile"))
+                storePassword = signingKey.getProperty("storePassword")
+                keyAlias = signingKey.getProperty("keyAlias")
+                keyPassword = signingKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Debug keys until step 7, which adds the real signing key.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }

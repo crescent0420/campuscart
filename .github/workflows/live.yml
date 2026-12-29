@@ -1,0 +1,28 @@
+# Visits the live site every day. It checks that everything works, and it keeps
+# Supabase awake: a free project is paused after about a week without visits.
+name: Live site
+
+on:
+  schedule:
+    - cron: '20 4 * * *' # 06:20 in Kigali
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Nothing to visit until step 7 is finished.
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test tool/live.test.mjs

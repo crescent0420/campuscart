@@ -1,0 +1,60 @@
+# Builds the signed Android app and adds it to a GitHub release.
+# Start it on GitHub: Releases, Draft a new release, new tag such as v1.0.0,
+# Publish. The settings it needs are listed in docs/deployment.md.
+name: Android release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the tag and the settings
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Use a tag such as v1.0.0"; exit 1; }
+          for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY KEYSTORE; do
+            [ -n "${!name}" ] || { echo "::error::$name is missing, see docs/deployment.md"; exit 1; }
+          done
+          jq -n '{SUPABASE_URL: env.SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY}' > config/live.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          cache: true
+      - name: Put the signing key in place, for this run only
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nkeyAlias=campuscart\nstorePassword=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$PASSWORD" "$PASSWORD" > android/key.properties
+      - name: Build the app
+        run: >
+          flutter build apk --release --dart-define-from-file=config/live.json
+          --build-name="${TAG#v}" --build-number="${{ github.run_number }}"
+      - name: Remove the signing key
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/release.jks"
+      - name: Add the app to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv build/app/outputs/flutter-apk/app-release.apk "campuscart-${TAG#v}.apk"
+          gh release upload "$TAG" "campuscart-${TAG#v}.apk" --clobber
