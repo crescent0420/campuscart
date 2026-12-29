@@ -1,0 +1,26 @@
+# Puts the demo items on the live site. Only by hand, with a secret key that is
+# deleted right after: see docs/deployment.md.
+name: Demo items
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: demo-items
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node tool/demo.mjs
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

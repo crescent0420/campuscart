@@ -26,6 +26,7 @@ supabase db reset
 supabase test db
 bash supabase/tests/concurrency.sh
 node --test supabase/tests/api.test.mjs
+node --test supabase/tests/demo.test.mjs
 
 flutter build web --dart-define-from-file=config/local.json
 cd e2e

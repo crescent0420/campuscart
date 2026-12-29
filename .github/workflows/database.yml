@@ -41,3 +41,5 @@ jobs:
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta > /dev/null
       - name: Run every request in docs/api.md
         run: node --test supabase/tests/api.test.mjs
+      - name: Put the demo items on sale, twice
+        run: node --test supabase/tests/demo.test.mjs
