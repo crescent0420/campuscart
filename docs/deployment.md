@@ -1,6 +1,6 @@
 # Putting CampusCart online
 
-Status: the website is at [campuscart-ur.vercel.app](https://campuscart-ur.vercel.app). Steps 1 to 5 below are done. The first admin, the daily check and the Android app are still to do.
+Status: the website is at [campuscart-ur.vercel.app](https://campuscart-ur.vercel.app). Steps 1 to 6 below are done. The daily check, the demo items and the Android app are still to do.
 
 | Part | Where | How it gets there | Cost |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Status: the website is at [campuscart-ur.vercel.app](https://campuscart-ur.verce
 | The password of the email sender | Supabase, Authentication, Emails, SMTP Settings | Yes |
 | The database password | Your password manager | Yes |
 
-Never put Supabase's **secret** key in Vercel, in GitHub or in the app. It ignores all database rules, and nothing here needs it.
+Never put Supabase's **secret** key in Vercel or in the app. It ignores all database rules. Only the demo items need one, for a few minutes, see below.
 
 ## First time, in this order
 
@@ -36,6 +36,28 @@ Never put Supabase's **secret** key in Vercel, in GitHub or in the app. It ignor
    ```
 
 7. **Daily check.** Add the three variables on GitHub, then start "Live site" by hand under Actions.
+
+## Demo items
+
+`tool/demo.mjs` puts 11 items on sale, new and used, from four sellers whose names end in "(demo)". Each description says that the item is not really for sale. The photos are from [Unsplash](https://unsplash.com/license).
+
+1. In Supabase: Settings, API Keys, make a new secret key named `demo`.
+2. On GitHub: Settings, Secrets and variables, Actions, add it as the secret `SUPABASE_SECRET_KEY`.
+3. Under Actions, open "Demo items" and choose Run workflow.
+4. Delete the key in both places. The items stay.
+
+To take the items off the site, run this in Supabase's SQL Editor:
+
+```sql
+with hidden as (
+  update public.listings l set status = 'hidden'
+  from public.profiles p
+  where p.id = l.seller_id and p.full_name like '% (demo)' and l.status = 'on_sale'
+  returning l.id
+)
+update public.offers o set status = 'declined'
+from hidden where o.listing_id = hidden.id and o.status = 'open';
+```
 
 ## The Android app
 
