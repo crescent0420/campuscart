@@ -97,3 +97,16 @@ test('U2, B13: others see my new name, photo and campus, but never my email', as
   expect((await image).ok()).toBe(true);
   expect((await Promise.all(answers)).join()).not.toContain(member.email);
 });
+
+test('U2, B18: I turn the emails about offers and messages off, and the choice stays', async ({ person }) => {
+  const eric = await person();
+  await eric.signIn(await newMember('Eric'), '/me/edit');
+  const emails = eric.page.getByRole('switch', { name: /Email me/ });
+  await expect(emails).toBeChecked();
+  await emails.click();
+  await expect(emails).not.toBeChecked();
+  await eric.tap('Save profile');
+  await eric.sees('Profile saved');
+  await eric.open('/me/edit');
+  await expect(emails).not.toBeChecked();
+});

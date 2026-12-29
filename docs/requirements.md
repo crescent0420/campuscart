@@ -193,6 +193,7 @@ The numbers are starting values and can change.
 | B15 | A suspended member cannot post, offer or chat, and their listings are hidden |
 | B16 | Sales, ratings and admin actions are never deleted |
 | B17 | Times are stored in UTC and shown in Kigali time |
+| B18 | A seller gets an email at once about a new offer. A member gets one about a message that is still unread after 5 minutes, and then no more about that chat until they open it. Members can turn these emails off |
 
 ## Quality and limits
 

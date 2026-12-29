@@ -331,6 +331,13 @@ void main() {
       expect(market.calls.single, contains('full_name: Aline U.'));
     });
 
+    testWidgets('U2, B18: the emails can be turned off', (tester) async {
+      await open(tester, '/me/edit');
+      await tap(tester, find.text('Email me'));
+      await tap(tester, find.text('Save profile'));
+      expect(market.calls.single, contains('wants_updates: false'));
+    });
+
     testWidgets('U1: signing out returns to the items', (tester) async {
       await open(tester, '/me');
       await tap(tester, find.text('Sign out'));

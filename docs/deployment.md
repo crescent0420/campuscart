@@ -17,6 +17,7 @@ Status: the website is at [campuscart-ur.vercel.app](https://campuscart-ur.verce
 | The same two, and `SITE_URL` | GitHub, Settings, Secrets and variables, Actions, **Variables** | No |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | Same page, **Secrets** | Yes |
 | The password of the email sender | Supabase, Authentication, Emails, SMTP Settings | Yes |
+| `SITE_URL`, `SMTP_USER`, `SMTP_PASSWORD` | Supabase, Edge Functions, Secrets | The password is |
 | The database password | Your password manager | Yes |
 
 Never put Supabase's **secret** key in Vercel or in the app. It ignores all database rules. Only the demo items need one, for a few minutes, see below.
@@ -35,7 +36,15 @@ Never put Supabase's **secret** key in Vercel or in the app. It ignores all data
    where id = (select id from auth.users where email = 'you@ur.ac.rw');
    ```
 
-7. **Daily check.** Add the three variables on GitHub, then start "Live site" by hand under Actions.
+7. **Emails about offers and messages.** They come from the function `send-emails`, which Supabase installs after the merge. In the Supabase dashboard: Edge Functions, Secrets, add `SITE_URL` (the address of the website), `SMTP_USER` (the Gmail address) and `SMTP_PASSWORD` (its app password). Then switch the emails on by running this in the SQL Editor, with the id of the project:
+
+   ```sql
+   insert into private.email_sender (address)
+   values ('https://PROJECT_ID.supabase.co/functions/v1/send-emails');
+   ```
+
+   To stop all of them: `delete from private.email_sender;`
+8. **Daily check.** Add the three variables on GitHub, then start "Live site" by hand under Actions.
 
 ## Demo items
 
@@ -88,5 +97,5 @@ To publish a version: on GitHub, Releases, Draft a new release, new tag such as 
 ## Limits to know
 
 - Supabase's free plan makes no backups. Before a risky change, save a copy with `supabase db dump --remote --data-only -f backup.sql`. It holds personal data, so keep it out of Git.
-- With an own email sender, Supabase allows 30 emails an hour. That can be raised under Authentication, Rate Limits.
+- With an own email sender, Supabase allows 30 emails an hour. That can be raised under Authentication, Rate Limits. Emails about offers and messages stop at 300 a day, so that Gmail's limit leaves room for sign-up codes.
 - The free plan holds 500 MB of data and 1 GB of photos, sends 5 GB a month, and allows 2 active projects per account ([prices](https://supabase.com/pricing)).

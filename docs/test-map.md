@@ -7,7 +7,7 @@ Which tests cover each story and rule from [requirements.md](requirements.md). W
 | V1 | `account.spec.js` | `guest_test.dart` |  |
 | V2 | `account.spec.js` | `guest_test.dart` |  |
 | U1 | `account.spec.js` | `guest_test.dart`, `member_test.dart` |  |
-| U2 | `account.spec.js` | `member_test.dart`, `photo_test.dart` |  |
+| U2 | `account.spec.js` | `member_test.dart`, `photo_test.dart` | `090_emails.test.sql` |
 | P1 | `account.spec.js`, `market.spec.js` | `guest_test.dart` |  |
 | P2 | `market.spec.js` | `guest_test.dart`, `member_test.dart` |  |
 | P3 | `market.spec.js` | `member_test.dart` |  |
@@ -37,8 +37,9 @@ Which tests cover each story and rule from [requirements.md](requirements.md). W
 | B10 |  | `admin_test.dart` | `030_offers_and_sales.test.sql`, `070_backend.test.sql` |
 | B11 |  | `member_test.dart` | `030_offers_and_sales.test.sql` |
 | B12 | `market.spec.js` | `guest_test.dart` | `010_joining.test.sql`, `030_offers_and_sales.test.sql` |
-| B13 | `account.spec.js` |  | `080_privacy_and_time.test.sql` |
+| B13 | `account.spec.js` |  | `080_privacy_and_time.test.sql`, `090_emails.test.sql`, `emails.test.mjs` |
 | B14 | `safety.spec.js` | `member_test.dart` | `040_chat_and_blocks.test.sql` |
 | B15 | `safety.spec.js` | `member_test.dart` | `050_admin_and_reports.test.sql`, `070_backend.test.sql` |
 | B16 |  | `admin_test.dart` | `030_offers_and_sales.test.sql`, `050_admin_and_reports.test.sql` |
 | B17 |  | `format_test.dart` | `080_privacy_and_time.test.sql` |
+| B18 | `account.spec.js` | `member_test.dart` | `090_emails.test.sql`, `emails.test.mjs` |
